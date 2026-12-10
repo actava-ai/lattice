@@ -1,0 +1,24 @@
+---
+title: "Composability"
+description: "Mix harnesses, models and workflows, or use no workflow at all."
+---
+
+import Harnesses from "../../../../components/docs/Harnesses.astro";
+
+## Harnesses and models
+
+Lattice runs agents in the harness you choose. The grid's left pane is your own Claude Code; the agents it starts on this machine can be Claude Code, Codex, Copilot CLI, Antigravity (`agy`), Mistral Vibe, Pi or Hermes Agent. Each is a profile you can copy and change in `~/.lattice/tools.toml`.
+
+<Harnesses />
+
+Campaign units run Claude Code or Codex, on Claude and ChatGPT subscriptions or API keys. Ask for "half on Claude and half on Codex" to compare them on the same units, or set it in the campaign file ([Claude and Codex](/docs/guides/claude-and-codex/)).
+
+## Workflows when you want them
+
+- **Campaigns.** A campaign is a file of units that can need each other: fetch the data once, fan out a hundred fits, then one unit that reads them all ([Campaign files](/docs/guides/campaign-files/)).
+- **Routes.** A route turns a request you make often into a fixed recipe: a directory, a profile, a skill and a done-check.
+- **Task cards.** A task card gives one agent a goal and a command that decides when it is done.
+
+## No workflow when you don't
+
+Say what you want to the Claude in the grid. It spawns the agents, steers them and tells you what came back.

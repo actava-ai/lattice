@@ -1,0 +1,26 @@
+---
+title: Run a protein design campaign
+description: Follow lattice agents from a search over 4,027 protein backbones to a panel of 20 candidates for mutant KRAS.
+---
+
+The Anthropic × Adaptyv protein design competition asked for a small protein that could recognize the mutant KRAS fragment displayed on a cell while sparing the normal version. The agents used lattice to run the search in stages. Early runs explored different designs. Later runs spent more computation on a smaller set, then put together a panel for experimental testing.
+
+## Give each search direction room
+
+A backbone describes the shape of a protein. There are many ways a backbone might approach the same target. In this campaign the agents explored different regions, lengths and orientations. They kept each design's identity with the batch that produced it so they could compare the batches and recognize duplicates.
+
+The first batches produced 4,027 distinct backbone structures. Of those, 2,817 passed an initial contact check, but many approached the target in much the same way. Grouping designs by their contacts revealed 297 patterns. That gave the agents a reason to test a rare design even when there were hundreds of superficially plausible alternatives.
+
+## Choose the deeper tests
+
+The agents selected 200 backbones covering 144 contact patterns, including all 107 patterns that appeared only once. For each selected shape they designed eight possible sequences. They then compared the predicted structure of each sequence with the backbone it was meant to form.
+
+Of the 200 backbones, 114 had a sequence that recovered the intended shape. For 59, a sequence also passed the model-confidence check. Keeping those counts separately makes it clear which test narrowed the field.
+
+## Assemble a panel
+
+The agents used the 20 available slots to cover different ways of approaching the target. The final panel spanned 19 contact patterns and included two negative controls. Each entry linked the exact sequence to its source backbone and predicted structure. All 20 sequences matched when read back from the structure files.
+
+For a similar campaign, give the agents the target, the number of candidates you can test, and the compute budget. Ask them to show which designs each round covered, what the computational tests established, and why each candidate earned a place. In this campaign the computational tests measured fold recovery. Whether the candidates prefer mutant KRAS remains an experimental question.
+
+[Read the study and inspect the counts](https://github.com/actava-ai/lattice/tree/main/research-examples/kras-pmhc).

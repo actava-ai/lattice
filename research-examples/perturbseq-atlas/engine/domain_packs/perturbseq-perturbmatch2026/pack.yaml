@@ -1,0 +1,35 @@
+pack_id: perturbseq-perturbmatch2026
+pack_version: 0.1.0
+description: >
+  CRISPRi Perturb-seq of a 5,000-gene sub-library in DLD-1 colorectal cancer cells (Genentech, GEO GSE337988,
+  public 2026-07-10; Yeung et al., bioRxiv 10.64898/2026.07.10.737863). Milestone B(a) generality pack: a
+  perturbation dataset released after the model knowledge cutoff, run with no engine changes.
+unit_kind: perturbation
+unit_field: gene_target            # TSS-level perturbation label made filesystem-safe (prepare/unit_labels.csv)
+control_unit_prefixes: [NTC_]
+views:
+  # Sources are prepared by prepare/prepare.py and uploaded to the data Volume (see prepare/README.md).
+  full:                             # Low-MOI replicate 1: the screen the agents analyse
+    source: file:///vol/data/sources/perturbmatch2026/perturbmatch_Low1.parquet
+    mount_name: screen_de.parquet
+  replicate:                        # Low-MOI replicate 2: orchestrator-side replication check only
+    source: file:///vol/data/sources/perturbmatch2026/perturbmatch_Low2.parquet
+    mount_name: screen_de.parquet
+required_view_columns: [names, gene_target, group_name, logfoldchanges, lfc_se, scores, pvals, pvals_adj]
+contracts:
+  unit:
+    task: prompts/unit_task.md      # the reference pack's unit prompt, dataset context rewritten for this screen
+    placeholders: {unit: "{gene_target}", data_path: "{parquet_path}"}
+taxonomy: taxonomy.yaml
+leakage: leakage.yaml
+skills:
+  - ncbi-entrez-skill
+  - ncbi-pmc-skill
+  - uniprot-skill
+  - string-skill
+  - reactome-skill
+  - quickgo-skill
+  - opentargets-skill
+  - ensembl-skill
+  - human-protein-atlas-skill
+python_requirements: [pandas, pyarrow, duckdb, numpy, scipy, requests]

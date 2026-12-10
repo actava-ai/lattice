@@ -1,0 +1,36 @@
+---
+title: "Scalability"
+description: "How one request becomes thousands of units, spread over your machines and balanced across your accounts."
+---
+
+import Placement from "../../../../components/docs/Placement.astro";
+import AccountLoad from "../../../../components/docs/AccountLoad.astro";
+
+Ask the Claude in the grid for "500 units, one per candidate, then one that ranks them", and Lattice writes the campaign and starts it. You never assign units to machines or accounts.
+
+## Machines: this machine first, then Modal
+
+<Placement />
+
+| Box | How many units at once | Runs as |
+|---|---|---|
+| This machine | Free memory above a 4 GB reserve, at most the cores less two; none while the OS reports memory pressure | `claude -p` processes, under a signed-in account |
+| Modal worker sandbox | Its memory (default 2 CPU, 16 GiB) over the measured agent size: about 14 Claude agents | `claude -p` as a non-root user, in a gVisor sandbox |
+
+- **Admitted by memory.** Every box reports its memory each tick and each agent's peak. A box takes another unit only when its memory, less what its running agents are still expected to grow into, fits one more. The expected size starts at 1,100 MiB and becomes the campaign's own 90th percentile once five units have finished.
+- **Local first.** This machine fills first (it costs nothing and starts at once), worker sandboxes start for the rest, and an idle sandbox stops after 30 s unless pending units need it. When the campaign ends, its worker sandboxes stop, and so does the pool's hub (the small sandbox Lattice reads the volume through) unless another campaign or sandbox still uses the pool. `local = "off"` keeps a campaign in its sandboxes. A unit on this machine shows `⌂` beside its name.
+
+## Accounts: automatic load balancing
+
+<AccountLoad />
+
+Sign in as many accounts as you have, Claude and ChatGPT subscriptions or API keys, and Lattice treats them as one pool:
+
+- Every new unit goes to the least-loaded account that can run it (Claude units on Claude accounts, Codex units on OpenAI ones), so a campaign of thousands spreads evenly without you assigning anything.
+- An account that hits a rate limit runs half as many units. One that hits its usage limit rests until the reset time the API gave; one with no reset time runs half as many and rests 5 minutes, then 10, 20 and so on up to an hour while it keeps refusing. A failed sign-in rests an account a day.
+- A unit an account turned away runs again under another account, without using up one of its retries.
+- `--max 20` caps one account. `lattice accounts ls` shows each account's load and state (ok, slowed, resting or parked) with the command that fixes it; the grid shows the same on an accounts line while a campaign runs, and `A` opens the details.
+
+## At a thousand agents
+
+By the memory one agent uses (1,081 MiB at the 90th percentile in our runs), Modal's 100-container limit fits about 1,400 Claude agents, plus this machine's share. For a campaign that size, spread it over several accounts and set the pool's `max_running` (a ceiling on units at once) so the API's rate limits don't stall it.

@@ -1,0 +1,30 @@
+---
+import CaseStudy from "./CaseStudy.astro";
+import constellation from "../../../../research-examples/perturbseq-atlas/paper/figures/atlas-hero.png";
+import cholesterol from "../../assets/cases/atlas-cholesterol.png";
+import scaling from "../../assets/cases/atlas-scaling.png";
+
+interface Props { title: string; href: string; report: string; }
+const { title, href, report } = Astro.props;
+---
+<CaseStudy kicker="Gene expression" title={title} href={href} report={report} hero={constellation}
+  heroFit="right 6% center / auto 112%" heroFitNarrow="center / auto 125%">
+  <p>What changes in a mouse brain cell when a single gene is disrupted? To reproduce OpenAI’s study, a lead agent in lattice had agents build an analysis engine from scratch, then gave each of 2,046 perturbations its own agent, which traced its effects across kinds of brain cells. In the picture each dot is one of those reports, tied to the neuron groups it discusses around the ring.</p>
+  <Fragment slot="evidence">
+    <figure>
+      <h4>Two genes, opposite effects on cholesterol</h4>
+      <img src={cholesterol.src} width={cholesterol.width} height={cholesterol.height} alt="Heat map of cholesterol-synthesis genes in five neuron groups: blue after Srebf2 knockdown, red after Tsc1 knockdown." loading="lazy" />
+      <figcaption>Comparing reports, agents found that turning down Srebf2 lowered the genes that make cholesterol in five neuron groups, while turning down Tsc1 raised the same genes. Colour is log<sub>2</sub> fold change against non-targeting controls; dots mark FDR &lt; 0.1.</figcaption>
+    </figure>
+    <figure>
+      <h4>Grounding grows with the number of agents</h4>
+      <img class="narrow" src={scaling.src} width={scaling.width} height={scaling.height} alt="Grounded literature calls against workload: one agent per perturbation grows almost linearly to about 900, a single agent stalls near 100 and falls to 23." loading="lazy" />
+      <figcaption>A single agent’s grounded literature calls rose to about 90 at a workload of 10 pairs, then stalled and fell to 23 at 893 pairs. With one agent per perturbation they grew almost linearly, to 901. Mean of three seeds; dashed lines are the prior system.</figcaption>
+    </figure>
+  </Fragment>
+</CaseStudy>
+
+<style>
+  /* The panel is drawn at a larger type size than the heat map; narrowing it evens the two out. */
+  .narrow { max-width: 78%; margin: 0 auto; }
+</style>

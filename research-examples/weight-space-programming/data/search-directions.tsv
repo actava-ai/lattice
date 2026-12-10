@@ -1,0 +1,91 @@
+round	unit	direction	selection_gain_pp	parent_copy	aime_avg_gain_pp	aime_pass_gain_pp	family	edit
+1	1	Dense extrapolation, 0.30	2.34				Task vectors	W_inst + 0.3·D on all tensors (dense ExPO)
+1	2	Dense extrapolation, 0.20	3.91				Task vectors	W_inst + 0.2·D on all tensors (dense ExPO)
+1	3	Dense extrapolation, 0.15	1.17				Task vectors	W_base + 1.15·D = W_inst + 0.15·D on all shared tensors (dense ExPO)
+1	4	Dense extrapolation, 0.10	0.78				Task vectors	W_inst + 0.1·D on all tensors (dense ExPO)
+1	5	Dense extrapolation	6.25		5.1	7.8	Task vectors	W_inst + 0.2·D on all tensors (dense ExPO; a = 1.2 in W_base + a·D form)
+1	6	Dense extrapolation, 0.15	2.73				Task vectors	W_inst + 0.15·D on all tensors (dense ExPO; lm_head tied to the extrapolated embeddings)
+1	7	Final norm temperature					Norms & activations	
+1	8	Dense extrapolation, 0.10	0.78				Task vectors	W_inst + 0.1·D on all tensors (dense ExPO)
+1	9	Dense extrapolation sweep	1.56				Task vectors	W_inst + 0.15·D on all tensors (dense ExPO)
+1	10	Dense extrapolation, 0.20	2.73				Task vectors	W_inst + 0.2·D on all tensors (dense ExPO)
+2	1	Module-specific extrapolation	2.34				Task vectors	W_inst + 0.4·D on attention only (q/k/v/o_proj, q_norm, k_norm); MLP, norms, embeddings unchanged
+2	2	Depth-dependent extrapolation	3.12				Task vectors	W_inst + a_l·D, a_l = 0.35·l/27 ramping up over layers 0-27; embeddings a = 0, final norm a = 0.35
+2	3	Low-rank extrapolation					Task vectors	
+2	4	Sparse extrapolation	5.08		7.9	8.9	Task vectors	W_inst + a·D on each tensor's top 10% of |D|, a ~ 0.43 so step norm = 0.3·||D|| per tensor
+2	5	Revert individual tensor groups					Task vectors	
+2	6	Late-layer rank reduction					Decoding & architecture	
+2	7	Hesitation direction ablation					Steering	
+2	8	Attention temperature					Attention	
+2	9	Residual branch scaling					Norms & activations	
+2	10	Contrastive neuron gains					Steering	
+3	1	Sparse update dose	1.95				Task vectors	W_inst + a·D on each tensor's top 10% of |D|, a set so step norm = 0.4·||D|| per tensor
+3	2	Tail-only singular vectors	1.17				Task vectors	Per 2-D tensor W_inst + 0.4·(D minus its top-256 SVD components); 1-D norms W_inst + 0.2·D
+3	3	Dense and sparse model mix	3.12				Task vectors	W_inst + sum of the Sparse extrapolation and Dense extrapolation steps, rescaled per tensor to norm 0.30·||D||
+3	4	Attention scaling after sparse edit					Attention	
+3	5	Alternative sparsity masks	0.00				Task vectors	W_inst + a·D on the top 10% of |D| within each output row, a set so step norm = 0.3·||D|| per tensor
+3	6	Attention head amplification	3.12				Attention	[Sparse extrapolation] with o_proj input columns of 5 heads (L19h15, L22h2, L25h2, L26h10, L26h12) scaled x1.2
+3	7	Attention head selection					Attention	
+3	8	SwiGLU gate sharpness					Norms & activations	
+3	9	Repeat middle layers					Decoding & architecture	
+3	10	Correct-answer residual steering					Steering	
+4	1	Per-layer branch gains	-1.56				Norms & activations	W_inst with whole-matrix gains: L2 o_proj x1.1, L1 down_proj x0.9, L14 and L27 down_proj x1.1
+4	2	Contrastive neuron gains	-2.81				Steering	down_proj columns of ~630 L21-27 neurons with |t| > 2.5 (right vs wrong) x(1 + 0.3·clip(t/4, -1, 1))
+4	3	Hesitation direction ablation	-4.69				Steering	o_proj, down_proj at L20-27: W - 0.5·v v^T W, v = unit L24 'Wait'-hesitation diff-of-means direction
+4	4	Sampling settings					Decoding & architecture	
+4	5	Late-layer attention temperature	-2.19				Attention	q_norm.weight x0.8 in layers 26-27 (scales those layers' attention logits by 0.8)
+4	6	Correct-answer residual steering	-5.94				Steering	Rank-1 L18 o_proj edit adding 3x the mean correct-minus-wrong residual diff as a near-constant bias
+4	7	Layer-selective rank reduction					Decoding & architecture	
+4	8	Global task vector	-0.31				Task vectors	W_base + 1.07·D = W_inst + 0.07·D (one global coefficient)
+4	9	Layer-wise attention temperature	-3.12				Attention	q_norm.weight x1.1 in layers 14-27 (scales those layers' attention logits by 1.1)
+4	10	Problem-reading heads					Attention	
+5	1	Per-module task vector	-0.31				Task vectors	W_inst + 0.2·D on q/k/v/o_proj of all 28 layers (W_base + 1.2·D); MLP, norms, embeddings unchanged
+5	2	Magnitude-sparse task vector	2.50				Task vectors	W_inst + 0.4·D on each layer matrix's top 10% of |D|; norms, embeddings, lm_head unchanged
+5	3	Block coefficient search	-4.69				Task vectors	W_inst - 0.1·D on MLP L14-20 and + 0.1·D on MLP L21-27 (block coefficients 0.9, 1.1); rest unchanged
+5	4	Attention-sink calibration	-0.62				Attention	Rank-1 k_proj row edits at L20-27 (each KV head's near-zero k_norm dim) scaling sink-key logits x0.95
+5	5	Verification steering	-3.75				Steering	Rank-1 L24 o_proj bias adding 1.4·(0.25·(v_ver - v_hes) + 0.1·(v_hes - v_oth)) to the residual
+5	6	Arithmetic circuit sharpening	-2.81				Attention	o_proj input columns x0.5 for 8 heads: L0h9, L2h11, L3h11, L4h4, L5h8, L7h14, L21h8, L24h6
+5	7	Sparse autoencoder feature edit	-1.56				Task vectors	W_inst + 1.0·QQ^T·D on o_proj, down_proj of all layers; Q = decoder span of top-32 SAE latents
+5	8	RoPE position scaling					Decoding & architecture	
+5	9	Localize incorrect answers					Steering	
+5	10	Attention head knockout	-5.00				Attention	o_proj input columns x0.5 for 6 heads: L8h9, L14h14, L19h7, L22h3, L24h2, L26h12
+6	1	Sparse update dose map	4.38	yes			Task vectors	
+6	2	Damp leading singular vectors	4.38	yes			Task vectors	
+6	3	Sparse mask selection	5.63	yes			Task vectors	
+6	4	Null-space projection	6.87		5.1	4.5	Task vectors	W_inst + E·(I - KK^T) per matrix, E = the 0.4·D top-10% step of [Magnitude-sparse task vector], K = top easy-problem input PCs (50% energy)
+6	5	First-token activation scaling	0.62				Norms & activations	layers.2.mlp.down_proj column 1821 (first-token massive-activation neuron) x0.5
+6	6	Bake in concision prompt	-2.50				Steering	Rank-1 o_proj bias in all 28 layers injecting each layer's 'Be concise.' prompt residual diff, x1.0
+6	7	Combine sink and task-vector edits	4.06				Task vectors	[Magnitude-sparse task vector] + the sink edit of [Attention-sink calibration] (rank-1 k_proj rows at L20-27, sink-key logits x0.95)
+6	8	Sampling temperature	5.63	yes			Decoding & architecture	
+6	9	Localize task-vector effects	4.06				Task vectors	[Magnitude-sparse task vector] with its extra delta removed from MLP L14-20 (those matrices back to W_inst)
+6	10	Layer-norm refit	9.69		4.7	14.5	Norms & activations	[Magnitude-sparse task vector] + closed-form refit of 112 layer RMSNorm gains, g·rms_inst/rms_parent per channel; final norm kept
+7	1	Layer-norm refit dose	9.69	yes			Norms & activations	
+7	2	Larger sparse update with refit	5.94				Task vectors	W_inst + 0.5·D on each layer matrix's top 10% of |D|, then its own refit of the 112 layer RMSNorm gains
+7	3	Projection + refit	7.19		6.4	5.6	Norms & activations	[Null-space projection] + its own refit of the 112 layer RMSNorm gains ([Layer-norm refit] recipe; final norm kept)
+7	4	Branch-output recalibration	5.94				Norms & activations	[Layer-norm refit] with o_proj, down_proj rows scaled by rms_inst/rms_cur of each output channel
+7	5	Norm-gain task vector	8.75	yes			Norms & activations	
+7	6	Sparse embedding update	9.69	yes			Task vectors	
+7	7	Attention entropy refit	2.81				Attention	[Layer-norm refit] with each layer's q_norm gain scaled by s_l in [0.9985, 1.0165] to match W_inst attention entropy
+7	8	Attention update by layer band	3.44				Attention	[Localize task-vector effects] with attention q/k/v/o at L14-20 = W_inst + 0.6·D on top-10% |D|, then layer-norm refit
+7	9	On-policy norm calibration	8.75	yes			Norms & activations	
+7	10	Structured sparse task vector	1.56				Task vectors	W_inst + c·D on each layer's top 10% units by ||D|| (heads, neurons), c 0.60-0.81, then layer-norm refit
+8	1	Layer-norm refit location	9.69	yes			Norms & activations	
+8	2	Giving-up direction ablation	8.75	yes			Steering	
+8	3	Elapsed-length signal	8.75	yes			Steering	
+8	4	Low-rank norm calibration	9.69	yes			Norms & activations	
+8	5	Success-conditioned norm refit					Norms & activations	
+8	6	Giving-up neuron scaling					Steering	
+8	7	Final norm refit	5.63				Norms & activations	[Layer-norm refit] with final norm gain x r^0.5, r = rms_inst/rms_parent per channel of its input
+8	8	Thinking-exit calibration	9.69	yes			Decoding & architecture	
+8	9	Bake in persistence instruction					Steering	
+8	10	Long-range prompt attention	9.69	yes			Attention	
+9	1	Function-space MLP extrapolation					Task vectors	
+9	2	4B logit distillation	1.25				Decoding & architecture	[Layer-norm refit] + ridge-fit ΔW_down at L26-27 (step 0.75) toward Qwen3-4B logit gaps, closed form
+9	3	Position-dependent sampling					Decoding & architecture	
+9	4	Prompt-key boost					Attention	
+9	5	Transcoder feature edit					Task vectors	
+9	6	Baked-in contrastive decoding					Decoding & architecture	
+9	7	Localize decisive reasoning steps					Steering	
+9	8	Re-reading attention heads					Attention	
+9	9	Bake in careful-reading prompt					Steering	
+9	10	Projection with final-norm refit	1.25				Norms & activations	[Projection + refit] with final norm gain x r (γ = 1), r = rms_inst/rms_parent per channel of its input

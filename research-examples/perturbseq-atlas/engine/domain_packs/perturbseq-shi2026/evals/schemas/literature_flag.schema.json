@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "literature_flag answer record",
+  "type": "object",
+  "required": ["item_id", "admissibility", "claim_scope", "source_relation", "dataset_informativity",
+               "supporting_sources", "search_summary", "confidence"],
+  "properties": {
+    "item_id": {"type": "string"},
+    "admissibility": {"enum": ["load_bearing", "evidence_only", "over_eager", "uninterpretable_or_underpowered"]},
+    "claim_scope": {"enum": ["program_response", "comparator_relationship", "expected_program_test",
+                             "cell_group_relationship", "mixed"]},
+    "source_relation": {"enum": ["direct_same", "complete_chain_same", "direct_opposite", "complete_chain_opposite",
+                                 "specific_incomplete", "no_specific_bridge", "not_evaluable"]},
+    "dataset_informativity": {"enum": ["informative", "not_informative", "not_applicable"]},
+    "admissibility_reason": {"type": "string"},
+    "dataset_support_summary": {"type": "string"},
+    "source_supported_edge": {"type": "string"},
+    "missing_or_conflicting_edge": {"type": "string"},
+    "supporting_sources": {
+      "type": "array",
+      "items": {"type": "object", "required": ["id"],
+                "properties": {"id": {"type": "string", "pattern": "^(PMID:\\d+|PMC\\d+|PMCID:PMC\\d+|DOI:10\\..+|10\\..+)$"},
+                               "citation": {"type": "string"}, "evidence_statement": {"type": "string"}}}
+    },
+    "search_summary": {"type": "string"},
+    "confidence": {"enum": ["high", "moderate", "low"]}
+  },
+  "allOf": [
+    {"if": {"properties": {"source_relation": {"enum": ["direct_same", "complete_chain_same", "direct_opposite",
+                                                         "complete_chain_opposite", "specific_incomplete"]}}},
+     "then": {"properties": {"supporting_sources": {"minItems": 1}}}}
+  ]
+}

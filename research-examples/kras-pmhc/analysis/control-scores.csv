@@ -1,0 +1,14 @@
+sample,group,fold_rmsd,pose_rmsd,interface_pae
+1BRS,Known pose,10.923,22.716,27.219
+1BRS,Shuffled,14.115,23.725,27.607
+1YY9,Known pose,13.817,27.651,28.368
+5JDS,Known pose,15.952,20.127,27.599
+5JDS,Shuffled,18.033,24.796,27.621
+6M0J,Known pose,15.716,85.025,27.804
+Design 1,Design,0.763,41.352,28.382
+Design 1,Shuffled,9.854,46.041,28.671
+Design 2,Design,0.96,60.429,28.218
+Design 2,Shuffled,14.071,56.878,28.787
+Design 3,Design,0.598,49.343,28.279
+Design 3,Shuffled,14.881,48.238,28.5
+Native peptide,Known pose,3.178,24.475,27.3

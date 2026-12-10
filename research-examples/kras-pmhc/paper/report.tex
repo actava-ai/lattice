@@ -1,0 +1,67 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{newpxtext,newpxmath}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{microtype,booktabs,graphicx,caption,enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{titling}
+\setlength{\droptitle}{-1.1cm}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\newtcolorbox{takeaway}{colback=blue!3,colframe=blue!40!black,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small}
+\title{\textbf{Protein design for mutant KRAS}\\[4pt]\large A \texttt{lattice} search from 4,027 backbones to 20 candidates}
+\author{ACTAVA}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent For the Anthropic $\times$ Adaptyv protein design competition, we sought proteins that could distinguish a cell-surface peptide carrying the KRAS G12D mutation from its wild-type counterpart. Agents working in \texttt{lattice} generated 4,027 distinct backbones and sampled 200 across four approaches to the target. Of those, 59 had a sequence predicted to recover the intended fold with high confidence. The agents chose 20 candidates spanning 19 contact patterns, including two negative controls. Shuffling the sequences of three designs disrupted fold recovery. Docking failed on five known poses, leaving binding and mutant selectivity to experimental testing.
+\end{abstract}
+\section{Introduction}
+\noindent\begin{minipage}[c]{.74\linewidth}
+A cell displays fragments of its proteins at its surface. Here the fragment carried the KRAS G12D mutation, a single amino acid substitution. The target model at right shows the peptide in coral, nestled in the groove of the much larger HLA molecule (HLA-A*11:01). The design problem was to recognize that exposed fragment while sparing its normal counterpart.
+\end{minipage}\hfill
+\begin{minipage}[c]{.22\linewidth}\centering
+\includegraphics[width=.91\linewidth]{target-surface.png}
+\end{minipage}
+
+\smallskip
+\noindent Agents used \texttt{lattice} to explore four regions around the peptide. Of 4,027 distinct backbones, 2,817 passed an initial contact check. Grouping these structures by their contacts with the target yielded 297 patterns. The agents selected 200 backbones spanning 144 patterns, including all 107 seen only once (Figure~\ref{fig:selection}).
+\begin{center}
+\includegraphics[width=\linewidth]{search-figure.pdf}
+\captionof{figure}{Selection of the final 20 candidates. \textbf{A.} Band widths show how many backbones remained in each design direction. \textbf{B.} Each point is a tested backbone, plotted at its lowest RMSD over eight sequences. The dashed line marks 2~\AA{}. Passing also required sufficient confidence in the same sequence. Diamonds mark the final 20.}\label{fig:selection}
+\end{center}
+\newpage
+\section{Which sequences recovered their designed shape?}
+For each backbone, ProteinMPNN proposed eight sequences. AlphaFold2 predicted a structure for each using the design as an initial guess. To measure fold recovery, the agents aligned the predicted binder to the designed binder and measured the root-mean-square displacement (RMSD) of its backbone C$\alpha$ atoms. They also recorded the model's confidence in the binder (pLDDT, on a scale of 0 to 100). A sequence passed if its RMSD was at most 2~\AA{} and its pLDDT was at least 85.
+\begin{center}
+\includegraphics[width=\linewidth]{fold-screen.pdf}
+\captionof{figure}{\textbf{A.} Each point is one of 1,600 sequence predictions. The 280 points in teal meet both criteria. \textbf{B.} Each backbone counts once if any of its first $k$ sequences passes, ordered by its ProteinMPNN score. Both curves use the same 200 backbones.}
+\end{center}
+Of 1,600 sequences, 582 (36.4\%) recovered the designed fold. At the backbone level, testing the top sequence alone yielded 33 eligible backbones. Testing all eight yielded 59. Another 55 backbones recovered their fold at least once but had no sequence that cleared both thresholds. The overall pass rate was 59/200, or 29.5\% (95\% Wilson interval 23.6--36.2\%).
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Group & Folds recovered & Recovery rate (95\% CI) & Median best RMSD \\ \midrule
+Compact shapes & 102/149 & 68\% (61--75\%) & 1.30~\AA{} \\
+Extended shapes & 12/51 & 24\% (14--37\%) & 3.27~\AA{} \\ \addlinespace
+Unique contact pattern & 61/107 & 57\% (48--66\%) & 1.60~\AA{} \\
+Shared contact pattern & 53/93 & 57\% (47--67\%) & 1.47~\AA{} \\ \bottomrule
+\end{tabular}
+\captionof{table}{Fold recovery within the tested sample, using the best of eight sequences per backbone. The upper and lower pairs group the same 200 backbones in two different ways.}
+\end{center}
+\begin{takeaway}
+The agents deliberately oversampled extended shapes (51/200 tested versus 156/2,817 in the pool). Compact backbones recovered their folds almost three times as often as extended backbones. By contrast, designs with a unique contact pattern recovered their folds just as often as designs that shared a pattern. Including these rare approaches preserved diversity at a similar observed recovery rate.
+\end{takeaway}
+\newpage
+\section{What the controls say about binding}
+A binder can recover its own fold and still sit in the wrong place on its target. The agents tested these two measurements separately. For the fold check they shuffled the sequences of three selected designs, preserving amino-acid composition. For the docking check they used five positive controls with known poses, including the native KRAS peptide in its groove.
+\begin{center}
+\includegraphics[width=\linewidth]{controls.pdf}
+\captionof{figure}{\textbf{A.} Each line joins one designed sequence and its shuffled control. Smaller binder-aligned RMSD means closer recovery of the binder's shape. \textbf{B.} After aligning on the target, a correct docking prediction also had to place the binder within 5~\AA{} of the known pose and have interface predicted aligned error (PAE) at most 15~\AA{}. The shaded rectangle marks that predeclared region. All 13 control-run predictions are plotted.}
+\end{center}
+The designed sequences recovered their folds within 0.60--0.96~\AA{}. Their shuffled counterparts ranged from 9.85 to 14.88~\AA{}. The docking test gave a different result. The calibration required at least three of the five known poses to pass. None did. Even the native peptide missed its known pose by 24.5~\AA{}. Interface PAE spanned just 27.2--28.8~\AA{} across known complexes, designs and shuffles. The agents discarded these docking metrics as evidence for where a candidate would bind.
+\section{How the agents chose the final 20}
+The 59 eligible backbones represented 49 contact patterns in the tested pool. The agents chose representatives from all four target regions, keeping seven apex designs, seven C-terminal shoulder designs and four C-terminal end designs. Two N-terminal shoulder designs served as negative controls for recognition away from the mutation. Clustered within the final panel, the 20 backbones spanned 19 contact patterns.
+\par A second sequence-design model supplied alternatives that cleared the same fold screen for 17 of the 20 backbones. The remaining three kept their original sequences. The 1 November readiness record connects each final sequence to its corresponding predicted structure and lists the package as ready for upload. Binding to the mutant peptide and discrimination against the normal peptide remain open experimental questions.
+\paragraph{Data and figures.} The \href{https://github.com/actava-ai/lattice/tree/main/research-examples/kras-pmhc}{case directory} includes the anonymized sequence-level scores, all 13 control measurements, the counts by target region and the plotting script. The analysis uses the archived backbone portfolio, pilot run, calibration run and final design manifest.
+\end{document}

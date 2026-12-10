@@ -1,0 +1,39 @@
+{
+  "status": "rejected",
+  "cost_usd": 0.735787,
+  "validation": {
+    "unit_id": "falsify-003",
+    "ok": false,
+    "errors": [
+      "leakage.deny_pattern: 1 withheld-source pattern(s) matched: ['229cf6fa3a62']"
+    ],
+    "warnings": [
+      "inline.finding_not_in_body: M001",
+      "context.unknown@claims/C086: cell_type='HLA-A*11:01'",
+      "context.unknown@claims/C087: cell_type='HLA-A*11:01'",
+      "context.unknown@claims/C085: cell_type='HLA-A*11:01'",
+      "context.unknown@claims/C072: cell_type='HLA-class_I_pMHC'",
+      "context.unknown@claims/C073: cell_type='HLA-class_I_pMHC'",
+      "context.unknown@claims/C088: cell_type='HLA-class_I_pMHC'",
+      "context.unknown@claims/C089: cell_type='HLA-class_I_pMHC'",
+      "context.unknown@claims/C103: cell_type='TCR-pMHC'",
+      "context.unknown@claims/C104: cell_type='TCR-pMHC'",
+      "context.unknown@claims/C078: cell_type='HLA-A*02:01'",
+      "context.unknown@claims/C079: cell_type='HLA-A*02:01'",
+      "context.unknown@claims/C080: cell_type='HLA-A*02:01'",
+      "context.unknown@claims/C081: cell_type='HLA-A3'",
+      "context.unknown@claims/C111: cell_type='HLA-class_I_pMHC'",
+      "context.unknown@mechanisms/M001: cell_types='HLA-A*11:01'"
+    ],
+    "error_codes": {
+      "leakage.deny_pattern": 1
+    },
+    "records": {
+      "references": 11,
+      "claims": 14,
+      "mechanisms": 1,
+      "proposals": 0,
+      "falsification": 10
+    }
+  }
+}

@@ -1,0 +1,57 @@
+[
+  {
+    "proposal_id": "P003",
+    "mechanism_family": "B mutation-dependent binding thermodynamics",
+    "theory_assignment": "theory-003",
+    "falsifier_assignment": "falsify-002",
+    "corpus": "decisions/theory-003",
+    "review": "decisions/theory-003/review.md",
+    "execution": "decisions/theory-003/execution.json",
+    "theory_cost_usd": 0.08745,
+    "composite_key": "lit2obj-5mech-falsify-theory-003::theory-003::P003"
+  },
+  {
+    "proposal_id": "P004",
+    "mechanism_family": "A conformational selection and target-state ensembles",
+    "theory_assignment": "theory-004",
+    "falsifier_assignment": "falsify-003",
+    "corpus": "decisions/theory-004",
+    "review": "decisions/theory-004/review.md",
+    "execution": "decisions/theory-004/execution.json",
+    "theory_cost_usd": 0.140352,
+    "composite_key": "lit2obj-5mech-falsify-theory-004::theory-004::P004"
+  },
+  {
+    "proposal_id": "P005",
+    "mechanism_family": "C negative design and off-target discrimination",
+    "theory_assignment": "theory-005",
+    "falsifier_assignment": "falsify-004",
+    "corpus": "decisions/theory-005",
+    "review": "decisions/theory-005/review.md",
+    "execution": "decisions/theory-005/execution.json",
+    "theory_cost_usd": 0.06427,
+    "composite_key": "lit2obj-5mech-falsify-theory-005::theory-005::P005"
+  },
+  {
+    "proposal_id": "P007",
+    "mechanism_family": "D interfacial water, electrostatics and protonation",
+    "theory_assignment": "theory-007",
+    "falsifier_assignment": "falsify-005",
+    "corpus": "decisions/theory-007",
+    "review": "decisions/theory-007/review.md",
+    "execution": "decisions/theory-007/execution.json",
+    "theory_cost_usd": 0.12132,
+    "composite_key": "lit2obj-5mech-finish-theory-007::theory-007::P007"
+  },
+  {
+    "proposal_id": "P001",
+    "mechanism_family": "E binding kinetics and recognition pathway",
+    "theory_assignment": "theory-009",
+    "falsifier_assignment": "falsify-006",
+    "corpus": "decisions/theory-009",
+    "review": "decisions/theory-009/review.md",
+    "execution": "decisions/theory-009/execution.json",
+    "theory_cost_usd": 0.06327,
+    "composite_key": "lit2obj-5mech-finish-theory-009::theory-009::P001"
+  }
+]

@@ -1,0 +1,117 @@
+---
+// lattice.actava.ai: the product home page. The docs live under /docs/ (Starlight).
+import Site from "../layouts/Site.astro";
+import KagomeFlake from "../components/landing/KagomeFlake.astro";
+import ResearchCases from "../components/landing/ResearchCases.astro";
+
+const install = "git clone https://github.com/actava-ai/lattice.git && cd lattice && make install";
+const harnesses = [
+  { name: "Claude Code", logo: "/logos/claude-code.svg", mono: false },
+  { name: "Codex", logo: "/logos/codex.svg", mono: true },
+  { name: "Hermes", logo: "/logos/hermes.svg", mono: true },
+  { name: "Antigravity", logo: "/logos/antigravity.svg", mono: false },
+  { name: "Vibe", logo: "/logos/vibe.svg", mono: false },
+  { name: "Pi", logo: "/logos/pi.svg", mono: false },
+];
+
+// Line icons, 24 by 24, drawn with currentColor.
+const icon: Record<string, string> = {
+  balance: '<path d="M12 3v18M5 21h14M6 7h12M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/>',
+  pause: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+  terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
+  file: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  card: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h5M8 16l2 2 4-4"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  flag: '<path d="M5 21V4h12l-2.5 4L17 12H5"/>',
+};
+const tools = [
+  { icon: "balance", title: "Least-loaded account", text: "Every new unit goes to the account with the most room, across Claude and ChatGPT subscriptions and API keys." },
+  { icon: "pause", title: "Rests at limits", text: "A rate limit halves an account's units. A usage limit rests it until the reset, and its units run under another." },
+  { icon: "cpu", title: "This machine first", text: "Units fill free cores and memory here, then Modal sandboxes of about 14 agents each, or one agent per GPU." },
+  { icon: "terminal", title: "Any harness", text: "Agents run in Claude Code, Codex, Hermes, Antigravity, Vibe or Pi. Campaign units run Claude Code or Codex." },
+  { icon: "file", title: "Campaign files", text: "Units that need each other, in groups and over items. The grid's Claude writes them from plain words." },
+  { icon: "grid", title: "One live grid", text: "Every agent, unit, spend and finding in one tmux window, beside the Claude you talk to." },
+  { icon: "card", title: "A fresh agent per task", text: "Every agent works one card with a goal and a done-check, and starts from a clean context." },
+  { icon: "eye", title: "Context modes", text: "Units work independently, read each other's finding headlines, or build on finished results." },
+  { icon: "flag", title: "Findings carry forward", text: "Every unit leaves a one-line answer in summary.md and records findings the next round reads." },
+];
+const cost = [
+  { title: "Five Claude Max subscriptions", value: "$1,000", unit: "a month", text: "What a thousand agents working in rounds run on, for research use." },
+  { title: "The same tokens at API prices", value: "$63,000", unit: "about, a month", text: "What those subscriptions buy when used to their limits." },
+  { title: "Business use", value: "API keys", unit: "", text: "Anthropic and OpenAI keys, balanced the same way, beside any subscriptions." },
+];
+---
+
+<Site title="Lattice: the agent harness for scientific discovery" description="Lattice runs thousands of agents on the subscriptions you already have, on your machine and on Modal, so they can search a scientific problem in many directions at once.">
+    <main>
+      <section class="hero">
+        <KagomeFlake class="hero-flake" />
+        <img class="wordmark on-light" src="/lattice.svg" alt="Lattice" />
+        <img class="wordmark on-dark" src="/lattice-on-ink.svg" alt="Lattice" />
+        <h1>The agent harness for scientific discovery</h1>
+        <p class="lede">Spawn thousands of agents on the subscriptions you already have, so they can search a problem in many directions at once.</p>
+        <div class="actions">
+          <a class="pill" href="/docs/get-started/install/">Get started</a>
+          <a class="text-link" href="/docs/">Read the docs <span aria-hidden="true">›</span></a>
+        </div>
+        <div class="install">
+          <code>{install}</code>
+          <button type="button" class="copy" data-copy={install}>Copy</button>
+        </div>
+        <ul class="harnesses" aria-label="Harnesses">
+          {harnesses.map((h) => (
+            <li><img class={h.mono ? "mono" : ""} src={h.logo} alt="" width="22" height="22" />{h.name}</li>
+          ))}
+        </ul>
+      </section>
+
+      <figure class="product">
+        <img src="/grid.gif" alt="Demo of the Lattice dashboard tracking a 300-unit campaign" />
+      </figure>
+
+      <section class="block" id="research">
+        <h2>Research with Lattice</h2>
+        <ResearchCases />
+      </section>
+
+      <section class="block">
+        <h2>Research tooling at scale</h2>
+        <ul class="tools">
+          {tools.map((t) => (
+            <li>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icon[t.icon]} />
+              <strong>{t.title}</strong>
+              <span>{t.text}</span>
+            </li>
+          ))}
+        </ul>
+        <a class="pill quiet" href="/docs/concepts/architecture/">How Lattice works</a>
+      </section>
+
+      <section class="block">
+        <h2>Runs on the subscriptions you have</h2>
+        <ul class="cost">
+          {cost.map((c) => (
+            <li>
+              <strong>{c.title}</strong>
+              <span class="figure-value">{c.value} <small>{c.unit}</small></span>
+              <span>{c.text}</span>
+            </li>
+          ))}
+        </ul>
+        <a class="pill quiet" href="/docs/concepts/cost/">About cost</a>
+      </section>
+    </main>
+
+    <script is:inline>
+      document.querySelectorAll("[data-copy]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(b.dataset.copy);
+          b.textContent = "Copied";
+          setTimeout(() => (b.textContent = "Copy"), 1500);
+        }),
+      );
+    </script>
+</Site>

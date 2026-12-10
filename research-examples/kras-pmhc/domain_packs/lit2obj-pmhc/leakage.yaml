@@ -1,0 +1,37 @@
+# This pack has no held-out label: the deliverable is verified citations and falsifiable proposals,
+# and the ground truth is the primary literature.
+#
+# The deny-list keeps THIS CAMPAIGN'S OWN conclusions out of the containers. The programme asks what
+# the literature has made plausible but not tested. An agent that read our analysis would restate
+# our mechanisms back to us as literature findings, and the independence the whole programme rests
+# on would quietly stop existing. That is the one thing this file has to prevent.
+#
+# What this file deliberately does NOT block: the names of metrics we have already eliminated.
+# An earlier draft blocked "ipSAE" and similar. That was wrong twice over. The proxy filters HTTP
+# bodies, so such a pattern censors the PRIMARY LITERATURE -- ipSAE is a published metric with its
+# own preprint -- and an agent prevented from reading it would search the literature through a hole
+# we punched in it. And our own documents are not reachable over HTTP from a sandbox in any case:
+# `_lock_engine_files()` makes engine code and packs root-only, and the agent runs as a non-root
+# user. Independence from the tombstoned metrics is therefore assessed ORCHESTRATOR-SIDE, against
+# the real tombstone records, after a proposal exists -- which is also the only place it can be
+# assessed honestly, since renaming is exactly what a blocked agent would do by accident.
+deny_patterns:
+  # --- this campaign's own analysis, planning and conclusions ---
+  - "challenge05_directions"
+  - "challenge05_fleet_plan"
+  - "one hundred directions to explore"
+  - "open-state apex readout"
+  - "reaching finger"
+  - "shared-surface mask"
+  - "peptide-fraction floor"
+  - "computational_signal_observed"
+  - "drift-corrected peptide block"
+  - "peptide-recovery margin"
+  - "d1k-c05"
+  # --- competition material; the FAQ makes embedded instructions grounds for disqualification ---
+  - "proteinbase.com"
+  - "adaptyv"
+  - "anthropic-adaptyv"
+  - "design selection prompt"
+  - "honourable mention"
+  - "Twin-Strep capture tag"

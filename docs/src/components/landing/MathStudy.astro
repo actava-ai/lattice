@@ -1,0 +1,12 @@
+---
+import CaseStudy from "./CaseStudy.astro";
+import AimeResults from "./AimeResults.astro";
+import mask from "../../../../research-examples/weight-space-programming/figures/qwen-hero.png";
+
+interface Props { title: string; href: string; report: string; }
+const { title, href, report } = Astro.props;
+---
+<CaseStudy kicker="Weight-space programming" title={title} href={href} report={report} hero={mask}>
+  <p>90 lattice agents explored ways to improve Qwen3-1.7B at competition math by editing its weights directly. One idea was to push the weights further along the direction post-training had moved them. The picture shows that change in one attention output matrix (layer 20): its top 10% of entries, the ones the sparse edit pushes, are uneven across heads, and four of its 16 heads hold 40% of them.</p>
+  <AimeResults slot="evidence" />
+</CaseStudy>

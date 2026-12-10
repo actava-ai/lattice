@@ -1,0 +1,47 @@
+---
+title: "Quickstart"
+description: "Open the grid, start your first agents and find your way around."
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import GridAnatomy from "../../../../components/docs/GridAnatomy.astro";
+
+<Aside>This page assumes Lattice is installed and `lattice doctor` is clean ([Install](/docs/get-started/install/)). Everything here runs on your machine; no Modal needed.</Aside>
+
+<Steps>
+
+1. Open the grid.
+
+   ```sh
+   lattice
+   ```
+
+   The grid is one tmux window: your own Claude Code on the left, the dashboard on the right. `Alt+←` and `Alt+→` switch between them, and `Alt+z` zooms one.
+
+2. Ask for work. Type into the Claude on the left:
+
+   > Start two agents in ~/src/api: one adds rate limiting to /login, one writes tests for it.
+
+3. Watch them. Every agent shows up in the **local agents** cell on the right. Press `Enter` on it to see each agent, `p` to peek at one's screen and `a` to go to its pane.
+
+</Steps>
+
+## Find your way around
+
+<GridAnatomy />
+
+## Everyday commands
+
+| Command | Does |
+|---|---|
+| `lattice` | Open a new grid, starting afresh like `claude`; each terminal gets its own |
+| `lattice grid --resume` | Back to the grid you used last as you left it, like `claude -c` |
+| `lattice ls` | Your local agents and their status |
+| `lattice doctor` | Check the setup |
+| `tmux -L lattice kill-server` | Stop the grid and every local agent |
+
+`Alt-q` (or `q` in the dashboard) closes the grid after asking, and `Alt-d` detaches and keeps it. Every command and key: [Commands](/docs/reference/commands/) and [The grid](/docs/guides/the-grid/).
+
+## Next
+
+For campaigns of hundreds or thousands of agents, sign in your subscriptions and add a Modal pool: [First campaign](/docs/get-started/first-campaign/).

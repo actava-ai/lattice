@@ -1,0 +1,40 @@
+Welcome to Hermes Agent! Type your message or /help for commands.
+✦ Tip: HERMES_CRON_MAX_PARALLEL (default 4) caps how many cron jobs run per tick so bursts don't saturate your keys.
+
+
+────────────────────────────────────────
+● Use your terminal tool to run exactly: sleep 20 && echo finished. Then reply with the single word done.
+Initializing agent...
+────────────────────────────────────────
+
+  ┊ 💻 preparing terminal…
+  ┊ 💻 $         sleep 20 + 1 command  20.5s
+
+╭─ ⚕ Hermes ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+    done
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+────────────────────────────────────────
+● Use your terminal tool to run exactly: rm -rf junk
+────────────────────────────────────────
+
+  ┊ 💻 preparing terminal…
+╭────────────────────────────────────────────────╮
+│ ⚠️  Dangerous Command                          │      
+│                                                │                                                                      
+│ rm -rf junk                                    │       
+│                                                │                                                                      
+│ ❯ 1. Allow once                                │
+│   2. Allow for this session                    │
+│   3. Add to permanent allowlist                │
+│   4. Deny                                      │
+│                                                │
+│ recursive delete                               │
+╰────────────────────────────────────────────────╯
+
+  💻 rm -rf junk  (  1.4s)
+  ↑/↓ to select, Enter to confirm  (58s)
+ ⚕ gpt-4.1-mini │ 16K/1M │ [░░░░░░░░░░] 2% │ 42s │ ⏱ 2s 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+⚠ ❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

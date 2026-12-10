@@ -1,0 +1,78 @@
+# Example ~/.lattice/tools.toml. Copy what you need:
+#   mkdir -p ~/.lattice && cp examples/tools.toml ~/.lattice/tools.toml
+#
+# Each [section] is a profile name for `lattice spawn <name> <profile>`.
+# Fields override the built-in profile of the same name, or define a new one.
+#   command    program to run (looked up on the login PATH)
+#   args       extra arguments, always passed
+#   env        environment for the agent; $VAR and ${VAR} are expanded
+#   launch_id  arguments that set a session id at launch ({id} = new UUID)
+#   resume     arguments that resume a session ({id}); used by park/wake
+#   prompt_args, mode_args, session_path, subagent_log, peer_args, hook_args: see internal/tools/tools.go
+#   A profile whose command is claude or copilot takes that built-in's peer_args
+#   and hook_args unless it sets them ([] = none).
+#   user_mcp_config, user_mcp_off: the tool's file of global MCP servers and the
+#   args that switch them off for workers; inherited the same way, [] = keep
+#   them all.
+#   plugin_args, plugin_mcp: load lattice's per-agent plugin ({plugin}) with the
+#   status hooks and, for copilot, lattice-peer; inherited the same way.
+#   patterns   status pattern set: copilot, claude, agy, vibe, pi, codex, hermes or fake
+#   family     which tool's lattice-side code the profile gets (admiral MCP wiring,
+#              spend, context fill): copilot, claude, agy, vibe, pi, codex, hermes
+#              or fake. Defaults to patterns; set it when your own patterns name
+#              a tool that behaves like one of these.
+#   driver     "acp" runs the tool's ACP server instead of its screen; acp holds the
+#              args that start that server.
+#   acp_mode_args  starting mode -> args under the acp driver, e.g.
+#              { auto = "--allow-all" }; space-separated like mode_args.
+#   acp_mode_env   starting mode -> K=V pairs put in the agent's environment under
+#              the acp driver, for a tool that takes that mode only from its env,
+#              e.g. { auto = "HERMES_YOLO_MODE=1" }; space-separated pairs.
+#   acp_mcp    "session" passes lattice's MCP server in the ACP session instead of
+#              peer_args.
+#   acp_mcp_reattach  true: resume the session with those servers once more after
+#              a model switch, for a tool that drops them when its model changes
+#              (Hermes 0.18). Only with acp_mcp = "session".
+# Give every profile you define a mode_args "auto" key with that tool's
+# allow-all flag, or `mode = "auto"` in config.toml cannot reach it and the
+# agent keeps asking for permission.
+# Placeholders: {lattice} = lattice binary, {name} = agent name, {id} = session id.
+
+# Claude model through the Copilot CLI.
+[claude-copilot]
+command = "copilot"
+args = ["--model", "claude-opus-5.5"]
+launch_id = ["--session-id", "{id}"]
+resume = ["--resume", "{id}"]
+patterns = "copilot"
+
+# Two Claude Code accounts, kept apart by config directory.
+[claude-personal]
+command = "claude"
+args = ["--model", "opus"]
+prompt_args = ["{prompt}"]
+mode_args = { auto = "--permission-mode bypassPermissions", accept-edits = "--permission-mode acceptEdits", plan = "--permission-mode plan", bypass = "--permission-mode bypassPermissions" }
+env = { CLAUDE_CONFIG_DIR = "$HOME/.claude-personal" }
+launch_id = ["--session-id", "{id}"]
+resume = ["--resume", "{id}"]
+session_path = "~/.claude-personal/projects/*/{id}.jsonl"
+peer_args = ["--mcp-config", "{peer_mcp_claude}"]
+patterns = "claude"
+acp_from = "claude"  # --driver acp uses the built-in claude adapter
+
+[claude-work]
+command = "claude"
+args = ["--model", "opus"]
+prompt_args = ["{prompt}"]
+mode_args = { auto = "--permission-mode bypassPermissions", accept-edits = "--permission-mode acceptEdits", plan = "--permission-mode plan", bypass = "--permission-mode bypassPermissions" }
+env = { CLAUDE_CONFIG_DIR = "$HOME/.claude-work" }
+launch_id = ["--session-id", "{id}"]
+resume = ["--resume", "{id}"]
+session_path = "~/.claude-work/projects/*/{id}.jsonl"
+peer_args = ["--mcp-config", "{peer_mcp_claude}"]
+patterns = "claude"
+acp_from = "claude"  # --driver acp uses the built-in claude adapter
+
+# Override a built-in: always start copilot with an extra flag.
+# [copilot]
+# args = ["--allow-all"]

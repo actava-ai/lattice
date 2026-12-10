@@ -1,0 +1,390 @@
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"slices"
+	"strconv"
+	"strings"
+	"text/tabwriter"
+
+	"github.com/actava-ai/lattice/internal/lattice"
+	"github.com/actava-ai/lattice/internal/logx"
+	"github.com/actava-ai/lattice/internal/mail"
+	"github.com/actava-ai/lattice/internal/mcp"
+	"github.com/actava-ai/lattice/internal/supervisor"
+)
+
+const mailUsage = `usage: lattice mail [--as NAME] agents | inbox [--all] [-n N] | send [--fyi|--act] <to|*> "text" | request <to> ["reason"] | grant <who> | deny <who> | revoke <who>`
+
+// cmdMail is the agent side of agent mail for tools without MCP.
+func cmdMail(f *lattice.Lattice, args []string) error {
+	fs := cmdFlags("mail")
+	as := fs.String("as", "", "act as this agent (default: the lattice pane you run in)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() == 0 {
+		return fmt.Errorf("%s", mailUsage)
+	}
+	sub, rest := fs.Arg(0), fs.Args()[1:]
+	me, err := f.Me(*as)
+	if err != nil {
+		return err
+	}
+	m := f.Mail()
+	one := func() (string, error) {
+		if len(rest) != 1 {
+			return "", fmt.Errorf("usage: lattice mail %s <who>", sub)
+		}
+		return rest[0], nil
+	}
+	switch sub {
+	case "agents":
+		w := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
+		fmt.Fprintln(w, "NAME\tPROFILE\tSTATUS\tACCESS\tDIR")
+		for _, p := range f.MailAgents(me) {
+			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", p.Name, p.Profile, p.Status, p.Access, p.Dir)
+		}
+		return w.Flush()
+	case "inbox":
+		ifs := cmdFlags("inbox")
+		all := ifs.Bool("all", false, "show the last N messages, read or not")
+		n := ifs.Int("n", 20, "N for --all")
+		if err := ifs.Parse(rest); err != nil {
+			return err
+		}
+		ms, err := m.Inbox(me, *all, *n)
+		if err != nil {
+			return err
+		}
+		fmt.Println(mcp.RenderInbox(ms, *all))
+		return nil
+	case "send":
+		sfs := cmdFlags("send")
+		fyi := sfs.Bool("fyi", false, "needs no action: don't wake an idle recipient (the default for *)")
+		act := sfs.Bool("act", false, "needs action: wake an idle recipient (the default for one agent)")
+		if err := sfs.Parse(rest); err != nil {
+			return err
+		}
+		rest = sfs.Args()
+		if len(rest) < 2 || (*fyi && *act) {
+			return fmt.Errorf("usage: lattice mail send [--fyi|--act] <to|*> \"text\"")
+		}
+		needs := lattice.NeedsAction(rest[0])
+		if *fyi || *act {
+			needs = *act
+		}
+		rcpt, err := f.MailSendAs(me, rest[0], strings.Join(rest[1:], " "), needs)
+		if err != nil {
+			return err
+		}
+		fmt.Println("sent to " + strings.Join(rcpt, ", "))
+		return nil
+	case "request":
+		if len(rest) < 1 {
+			return fmt.Errorf("usage: lattice mail request <to> [\"reason\"]")
+		}
+		st, err := f.MailRequest(me, rest[0], strings.Join(rest[1:], " "))
+		if err != nil {
+			return err
+		}
+		fmt.Printf("access to %s: %s\n", rest[0], st)
+		return nil
+	case "grant", "deny":
+		who, err := one()
+		if err != nil {
+			return err
+		}
+		return m.Respond(me, who, sub == "grant")
+	case "revoke":
+		who, err := one()
+		if err != nil {
+			return err
+		}
+		return m.Revoke(me, who)
+	}
+	return fmt.Errorf("unknown mail command %q\n%s", sub, mailUsage)
+}
+
+const reportUsage = `usage: lattice report [--as NAME] <done|blocked|question|progress> "summary"`
+
+// cmdReport is lattice_report for agents without MCP.
+func cmdReport(f *lattice.Lattice, args []string) error {
+	fs := cmdFlags("report")
+	as := fs.String("as", "", "act as this agent (default: the lattice pane you run in)")
+	// A help flag anywhere is help, never a report's text.
+	if slices.ContainsFunc(args, isHelpFlag) {
+		return fs.Parse([]string{"--help"})
+	}
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() < 2 {
+		return fmt.Errorf("%s", reportUsage)
+	}
+	text := strings.Join(fs.Args()[1:], " ")
+	if mail.FlagLike(text) {
+		return fmt.Errorf("refusing to file %q as a report: it looks like a flag\n%s", text, reportUsage)
+	}
+	if err := mail.CheckReport(text); err != nil {
+		return fmt.Errorf("%w\n%s", err, reportUsage)
+	}
+	me, err := f.Me(*as)
+	if err != nil {
+		return err
+	}
+	state := fs.Arg(0)
+	note, err := f.Report(me, state, text)
+	if err != nil {
+		return err
+	}
+	out := "reported " + state + " to the admiral"
+	switch {
+	case lattice.Refused(note):
+		out = note
+	case note != "":
+		out += " (" + note + ")"
+	}
+	fmt.Println(out)
+	return nil
+}
+
+const reportsUsage = `usage: lattice reports [--all] [--limit N] [--as NAME]`
+
+// cmdReports is lattice_reports for agents and the user without MCP:
+// the same mailbox and rendering.
+func cmdReports(f *lattice.Lattice, args []string) error {
+	fs := cmdFlags("reports")
+	all := fs.Bool("all", false, "show the last N reports, read or not, without marking them read")
+	limit := 20
+	fs.IntVar(&limit, "limit", limit, "N for --all")
+	fs.IntVar(&limit, "n", limit, "alias for --limit")
+	as := fs.String("as", "", "read as this agent (default: the lattice pane you run in, else the admiral)")
+	adm := fs.String("admiral", "", "read this admiral's reports (default main)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *adm != "" && *adm != supervisor.Main && !supervisor.Exists(f.Home, *adm) {
+		return fmt.Errorf("no admiral %q (lattice admiral ls)", *adm)
+	}
+	admBox = mail.BoxOf(*adm)
+	if fs.NArg() != 0 {
+		return fmt.Errorf("%s", reportsUsage)
+	}
+	defer func() { admBox = mail.Admiral }()
+	return writeReports(os.Stdout, f, *as, *all, limit)
+}
+
+// admBox is the admiral mailbox `lattice reports` reads (main unless --admiral).
+var admBox = mail.Admiral
+
+// writeReports renders the admiral's report mailbox, the one place reports
+// land. Only the admiral itself — a shell outside every agent pane and
+// without --as — marks them read, the way lattice_reports does; an agent
+// reading the history must not empty the admiral's unread queue, so it
+// peeks. --all never marks anything.
+func writeReports(w io.Writer, f *lattice.Lattice, as string, all bool, limit int) error {
+	me, err := f.Identity("")
+	if as != "" {
+		me, err = f.Me(as) // validates the name against the board
+	}
+	if err != nil {
+		return err
+	}
+	// A leader's squad reports land in its own mailbox, so that is the box
+	// it reads; everyone else reads the admiral's.
+	box := admBox
+	if me != "" && f.IsLeader(me) {
+		box = me
+	}
+	var ms []mail.Msg
+	if all || me == "" {
+		if ms, err = f.Mail().Inbox(box, all, limit); err != nil {
+			return err
+		}
+	} else if box == me {
+		ms = reportsOnly(f.Mail().Peek(box))
+	} else {
+		ms = f.Mail().Peek(box)
+	}
+	_, err = fmt.Fprintln(w, mcp.RenderReports(ms, all))
+	return err
+}
+
+// reportsOnly keeps the report messages of a mailbox: a leader's inbox
+// holds ordinary peer mail too.
+func reportsOnly(ms []mail.Msg) []mail.Msg {
+	var out []mail.Msg
+	for _, m := range ms {
+		if m.Kind == mail.KindReport {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// cmdAccess is the user's view and decisions on agent access pairs.
+func cmdAccess(f *lattice.Lattice, args []string) error {
+	if len(args) == 0 || args[0] == "ls" {
+		fmt.Println(mcp.PolicyLine(f.MailPolicy()))
+		fmt.Println(strings.TrimRight(mcp.RenderPairs(f.Mail().All()), "\n"))
+		return nil
+	}
+	switch args[0] {
+	case "log":
+		n := 50
+		if len(args) == 3 && args[1] == "-n" {
+			v, err := strconv.Atoi(args[2])
+			if err != nil || v <= 0 {
+				return fmt.Errorf("usage: lattice access log [-n N]")
+			}
+			n = v
+		} else if len(args) != 1 {
+			return fmt.Errorf("usage: lattice access log [-n N]")
+		}
+		fmt.Println(strings.TrimRight(mcp.RenderLog(f.Mail().Log(n)), "\n"))
+		return nil
+	case "grant", "deny", "revoke":
+		if len(args) != 3 {
+			return fmt.Errorf("usage: lattice access %s A B", args[0])
+		}
+		if err := f.UserOnly(); err != nil {
+			return err
+		}
+		return f.AccessDecide(args[1], args[2], args[0])
+	}
+	return fmt.Errorf("usage: lattice access [ls] | log [-n N] | grant A B | deny A B | revoke A B")
+}
+
+// cmdMCP serves the admiral tools, or the agent tools with --agent NAME or
+// when run inside an agent pane.
+func cmdMCP(f *lattice.Lattice, args []string) error {
+	fs := cmdFlags("mcp")
+	agent := fs.String("agent", "", "serve the agent-scoped peer tools as this agent")
+	adm := fs.String("admiral", "", "serve the admiral tools as this admiral (default: main)")
+	probe := fs.Bool("probe", false, "check this binary can serve, print ok and exit (used by hot reload)")
+	rulesInPrompt := fs.Bool("rules-in-prompt", false, "the admiral got the rules as a system prompt file: send a pointer as the server instructions")
+	console := fs.Bool("console", false, "serve --admiral as the user's own Claude Code beside lattice grid: an external admiral with the console instructions")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *console {
+		if err := ensureConsoleAdmiral(f.Home, *adm); err != nil {
+			return err
+		}
+	}
+	if *probe {
+		if err := mcp.ProbeCheck(); err != nil {
+			return err
+		}
+		fmt.Println("ok")
+		return nil
+	}
+	me, err := f.Identity(*agent)
+	if err != nil {
+		return err
+	}
+	if *agent == "" && supervisor.IsExternal(f.Home, *adm) {
+		// An external admiral is never the agent of a tmux pane it was
+		// started from (Claude Desktop launched in a lattice pane).
+		me = ""
+	}
+	if err := extMCP(f, resolveAdmiralName(*adm, os.Getenv, nil), *agent); err != nil {
+		return err
+	}
+	// A done-check must never stall the MCP loop.
+	f.Async()
+	in, reloaded := mcp.ResumeInput(os.Stdin)
+	name := resolveAdmiralName(*adm, os.Getenv, func() string { return paneAdmiral(f) })
+	if me == "" {
+		if name, err = checkAdmiral(f.Home, name); err != nil {
+			return err
+		}
+	}
+	s := mcp.NewAdmiral(f, name)
+	switch {
+	case me != "":
+		s = mcp.NewAgent(f, me)
+	case supervisor.IsExternal(f.Home, name):
+		// An external admiral (Claude Desktop) runs while the
+		// tmux lattice may be down: it leaves the queue and the memory
+		// guard to the overview and the tmux admirals' servers.
+		s.External = true
+		runExtOpen(f)
+	default:
+		// The admiral's server drains the spawn queue and runs the memory
+		// guard, so neither needs the overview TUI to be running.
+		f.DrainQueue = true
+		runExtOpen(f)
+	}
+	s.Reloaded = reloaded
+	s.RulesInPrompt = *rulesInPrompt && me == ""
+	s.Console = *console && s.External
+	s.GridWakes = s.Console && gridClaudeHere(f) == supervisor.GridClaudeUp
+	return s.Serve(in, os.Stdout)
+}
+
+// AdmiralEnv names the admiral a lattice process serves, when no flag does.
+const AdmiralEnv = "LATTICE_ADMIRAL_NAME"
+
+// resolveAdmiralName names the admiral a `lattice mcp` serves: --admiral, then
+// LATTICE_ADMIRAL_NAME, then the identity of its own pane (so a copilot
+// admiral still knows who it is). "" means unknown: there is no fallback to
+// main.
+func resolveAdmiralName(flagVal string, getenv func(string) string, pane func() string) string {
+	if flagVal != "" {
+		return flagVal
+	}
+	if v := getenv(AdmiralEnv); v != "" {
+		return v
+	}
+	if pane != nil {
+		return pane()
+	}
+	return ""
+}
+
+// checkAdmiral turns a resolved name into what the MCP server is built with:
+// a registered admiral (main included), mcp.Unknown for "", or an error.
+func checkAdmiral(home, name string) (string, error) {
+	if name == "" {
+		return mcp.Unknown, nil
+	}
+	if name != supervisor.Main && !supervisor.Exists(home, name) {
+		if !supervisor.RegistryReadable(home) {
+			// A torn registry must not kill a running admiral's server:
+			// serve reads, refuse changes.
+			logx.For("mcp").Error("admiral registry unreadable; identity unknown", "admiral", name)
+			return mcp.Unknown, nil
+		}
+		return "", fmt.Errorf("lattice mcp: unknown admiral %q (lattice admiral ls)", name)
+	}
+	return name, nil
+}
+
+// paneAdmiral reads the identity of $TMUX_PANE on the lattice socket.
+func paneAdmiral(f *lattice.Lattice) string {
+	return paneAdmiralOf(os.Getenv("TMUX_PANE"), os.Getenv("TMUX"), f.T.SocketPath, f.T.PaneOption)
+}
+
+// paneAdmiralOf is paneAdmiral with tmux stubbed: the @lattice_admiral tag of an
+// admiral pane (@role=sup), "main" for a sup pane without a tag (an admiral
+// started before several admirals existed), "" (unknown) for anything else:
+// no pane, another tmux server, pane not found or not an admiral.
+func paneAdmiralOf(pane, tmuxEnv string, socket func() string, opt func(pane, key string) string) string {
+	if pane == "" {
+		return ""
+	}
+	if sock, _, _ := strings.Cut(tmuxEnv, ","); sock == "" || sock != socket() {
+		return ""
+	}
+	if opt(pane, "@role") != "sup" {
+		return ""
+	}
+	if tag := opt(pane, "@lattice_admiral"); tag != "" {
+		return tag
+	}
+	return supervisor.Main
+}

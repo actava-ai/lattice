@@ -1,0 +1,75 @@
+---
+title: Analyze a Perturb-seq screen
+description: Adapt the mouse brain atlas to your screen with a domain pack, then check three reports before running the full dataset.
+---
+
+In the mouse brain study, each agent followed one gene disruption across many cell types. Its report named the genes whose activity changed, the cells where the change appeared, and the rows of data behind that conclusion.
+
+You can run the same analysis on another screen. The part you write is a **domain pack**. It tells the engine how to read your table and what question to give each agent. The engine that the coding agents built in lattice handles scheduling, checks the reported numbers against the table, and collects the reports.
+
+## The domain pack
+
+Start with a long-format table of differential expression results. In the mouse brain dataset, one row gives the change in expression of one measured gene in one cell type after one perturbation. If you have raw counts, prepare this table first. The second screen in the repository includes a [worked example of this preparation](https://github.com/actava-ai/lattice/tree/main/research-examples/perturbseq-atlas/engine/domain_packs/perturbseq-perturbmatch2026/prepare).
+
+From the repository root, copy the mouse brain pack and work from the engine directory.
+
+```sh
+cd research-examples/perturbseq-atlas/engine
+cp -R domain_packs/perturbseq-shi2026 domain_packs/my-screen
+```
+
+In `my-screen/pack.yaml`, set `pack_id` to `my-screen` and point `views.full.source` at your table. The column names below come from the mouse brain pack and its defaults. Replace the values on the right with your own column names, then update `required_view_columns` to match the columns your analysis needs.
+
+```yaml
+unit_field: gene_target
+columns:
+  context: group_name
+  feature: names
+  effect: logfoldchanges
+  significance: pvals_adj
+```
+
+`unit_field` determines each agent's assignment. In this example, an agent assigned *Srebf2* reads rows where `gene_target` is `Srebf2`. The `names` column identifies the gene whose expression was measured in each row. Mixing up those two columns gives the agent a different biological question.
+
+Edit `prompts/unit_task.md` to describe your screen, including what a positive effect means and which samples served as controls. Keep the placeholders that the engine fills with the target and data path. Update `leakage.yaml` with any paper or answer key you want to withhold. If you use shuffled labels, replace the original screen's shuffle map with one made from your targets.
+
+## Try three targets
+
+You'll need Python 3.12, uv, a Modal workspace and Claude credentials. Configure the Modal secrets listed in the [engine runbook](https://github.com/actava-ai/lattice/blob/main/research-examples/perturbseq-atlas/engine/RUNBOOK.md). If your pack uses a local Parquet file, the runbook also shows where to upload it.
+
+```sh
+uv sync
+uv run python -m app.cli pack validate domain_packs/my-screen
+uv run modal deploy -m app.modal.app
+uv run modal run -m app.modal.app::build_views --names full --pack my-screen
+uv run modal run -m app.modal.app::sandbox_canary --pack my-screen
+```
+
+Start the worker and leave it running.
+
+```sh
+uv run python -m app.cli serve --max-active 60
+```
+
+In a second terminal, return to the engine directory and replace `A,B,C` with three target IDs from your table. Include a control if you have one.
+
+```sh
+uv run python -m app.cli wave start --campaign pilot --pack my-screen --units A,B,C --budget 2 --wait
+uv run modal volume get discovery1000-runs /releases/pilot-wave1/reports/reports.jsonl pilot-reports.jsonl
+```
+
+Open one report and follow a finding back to the table. Does the row name the right cell type? Does the sign of the reported change agree with the measurement? Read the control report too. A report that explains why it found no clear effect is a valid result.
+
+## Run the full screen
+
+Put one target ID per line in `units.txt`. This example requests up to 40 agents at a time with a $400 campaign budget. Choose the budget using the cost of your three pilot targets.
+
+```sh
+uv run python -m app.cli wave start --campaign main --pack my-screen --units-file units.txt \
+  --budget 4 --campaign-budget 400 --max-concurrent 40
+uv run python -m app.cli wave status --campaign main
+```
+
+To check how much the agents relied on familiar gene names, run the same analysis with the labels shuffled. Build the pack's `shuffled_within` view, give the second campaign a new name, and submit the relabelled target IDs with `--view shuffled_within`. Keep the budget and grading rule the same so you can compare the two sets of reports.
+
+If your question spans several perturbations, use `synthesize start` on the main release to compare their reports. The [mouse brain study](https://github.com/actava-ai/lattice/tree/main/research-examples/perturbseq-atlas) shows one such comparison across five groups of neurons.

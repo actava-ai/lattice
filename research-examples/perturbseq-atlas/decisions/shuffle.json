@@ -1,0 +1,136 @@
+{
+ "all": {
+  "unshuffled": {
+   "n": 1114,
+   "agree": 5.1,
+   "inferred": 42.1,
+   "disagree": 0.3,
+   "no_literature": 48.0
+  },
+  "within": {
+   "n": 1049,
+   "agree": 1.1,
+   "inferred": 31.9,
+   "disagree": 0.3,
+   "no_literature": 63.2
+  },
+  "out": {
+   "n": 965,
+   "agree": 0.4,
+   "inferred": 20.9,
+   "disagree": 0.1,
+   "no_literature": 75.5
+  }
+ },
+ "primary": {
+  "unshuffled": {
+   "n": 525,
+   "agree": 9.5,
+   "inferred": 43.6,
+   "disagree": 0.4,
+   "no_literature": 46.5
+  },
+  "within": {
+   "n": 489,
+   "agree": 1.8,
+   "inferred": 30.9,
+   "disagree": 0.6,
+   "no_literature": 66.3
+  },
+  "out": {
+   "n": 480,
+   "agree": 0.2,
+   "inferred": 17.5,
+   "disagree": 0.2,
+   "no_literature": 82.1
+  }
+ },
+ "by_signal_bin_primary": {
+  "unshuffled": {
+   "high": {
+    "n": 284,
+    "agree": 8.8,
+    "inferred": 46.5,
+    "disagree": 0.7,
+    "no_literature": 44.0
+   },
+   "low": {
+    "n": 29,
+    "agree": 0.0,
+    "inferred": 62.1,
+    "disagree": 0.0,
+    "no_literature": 37.9
+   },
+   "medium": {
+    "n": 212,
+    "agree": 11.8,
+    "inferred": 37.3,
+    "disagree": 0.0,
+    "no_literature": 50.9
+   }
+  },
+  "within": {
+   "high": {
+    "n": 250,
+    "agree": 2.4,
+    "inferred": 30.8,
+    "disagree": 0.8,
+    "no_literature": 66.0
+   },
+   "low": {
+    "n": 45,
+    "agree": 0.0,
+    "inferred": 28.9,
+    "disagree": 0.0,
+    "no_literature": 68.9
+   },
+   "medium": {
+    "n": 194,
+    "agree": 1.5,
+    "inferred": 31.4,
+    "disagree": 0.5,
+    "no_literature": 66.0
+   }
+  },
+  "out": {
+   "high": {
+    "n": 244,
+    "agree": 0.4,
+    "inferred": 14.3,
+    "disagree": 0.4,
+    "no_literature": 84.8
+   },
+   "low": {
+    "n": 44,
+    "agree": 0.0,
+    "inferred": 20.5,
+    "disagree": 0.0,
+    "no_literature": 79.5
+   },
+   "medium": {
+    "n": 192,
+    "agree": 0.0,
+    "inferred": 20.8,
+    "disagree": 0.0,
+    "no_literature": 79.2
+   }
+  }
+ },
+ "paper": {
+  "primary_agree": {
+   "unshuffled": 29.3,
+   "within": 13.2,
+   "out": 6.1
+  },
+  "primary_no_literature": {
+   "unshuffled": 29.9,
+   "within": 43.5,
+   "out": 61.0
+  }
+ },
+ "units_per_arm": {
+  "unshuffled": 150,
+  "within": 150,
+  "out": 149
+ }
+}

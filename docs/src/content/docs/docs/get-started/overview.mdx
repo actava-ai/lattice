@@ -1,0 +1,39 @@
+---
+title: "Overview"
+description: "What Lattice is, what it runs, and where to go next."
+---
+
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+import RequestFlow from "../../../../components/docs/RequestFlow.astro";
+
+Science is search and verification. One agent explores one hypothesis and checks it against a simulation or an experiment. A thousand agents exploring in parallel, round after round, cover ground a lab would take years to reach, if something runs them, feeds them and keeps them under their usage limits.
+
+Lattice is that layer. You ask your own coding agent for the work in plain words; Lattice turns the request into agents, spreads them over every subscription and machine you have, and shows every agent working in one live grid.
+
+<RequestFlow />
+
+## What you can do with it
+
+<CardGrid>
+  <Card title="Agents side by side" icon="laptop">
+    Ask the Claude in the grid for two agents in a repo. Each gets its own pane, and the dashboard shows what each is doing.
+  </Card>
+  <Card title="Campaigns of thousands" icon="rocket">
+    A campaign is a file of units, each a headless agent with a goal or a shell line. Units fill this machine first, then Modal, Daytona or E2B sandboxes.
+  </Card>
+  <Card title="Every account you have" icon="random">
+    Sign in every Claude and ChatGPT subscription or API key. Each new unit goes to the least-loaded one.
+  </Card>
+  <Card title="Search in rounds" icon="magnifier">
+    Every unit leaves a one-line answer and its findings, and the next round starts from them.
+  </Card>
+</CardGrid>
+
+## Where to go next
+
+<CardGrid>
+  <LinkCard title="Install" description="Build Lattice, sign in to Claude and open the grid." href="/docs/get-started/install/" />
+  <LinkCard title="First campaign" description="Sign in your accounts, add a Modal pool and ask for 500 units." href="/docs/get-started/first-campaign/" />
+  <LinkCard title="Architecture" description="The parts of Lattice and how one request becomes a search." href="/docs/concepts/architecture/" />
+  <LinkCard title="Troubleshooting" description="Symptoms and their fixes." href="/docs/help/troubleshooting/" />
+</CardGrid>

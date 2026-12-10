@@ -1,0 +1,196 @@
+package mcp
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+
+	ailattice "github.com/actava-ai/lattice"
+	"github.com/actava-ai/lattice/internal/board"
+	"github.com/actava-ai/lattice/internal/graph"
+	"github.com/actava-ai/lattice/internal/lattice"
+	"github.com/actava-ai/lattice/internal/whatsnew"
+	"github.com/actava-ai/lattice/internal/worktree"
+)
+
+// CLI-backed admiral tools: lattice commands whose work lives in the
+// lattice binary's own command code (wall placement, git walks, admiral panes).
+// The tool runs that command, so the MCP tool and the CLI can't drift apart.
+// lattice_touching and lattice_changes call the internal packages the command
+// itself uses instead, with the same text.
+
+var cliToolDefs = []tool{
+	{"lattice_takeover", "Move an idle acp agent's session into the tool's own screen (tmux), in the same wall slot; acp=true hands a tmux agent back to lattice's acp host. Use when the user wants the tool's real UI for an agent.", obj([]string{"name"}, map[string]any{
+		"name": str("agent name"), "acp": map[string]any{"type": "boolean", "description": "move it back from tmux to the acp host"}})},
+	{"lattice_touching", "Files other worktrees of a repo change (merge order: fewer touched files merges first). With files, only the overlaps, plus code one dependency away (your X uses its Y) from the repo's code graph when it is fresh, as `lattice touching --graph`; graph=false turns that off, graph=true forces it.", obj([]string{"dir"}, map[string]any{
+		"dir": str("a directory inside the repo (absolute)"), "files": strList("files to check for overlap, relative to dir; with graph and no files, the worktree's own changes"),
+		"graph": map[string]any{"type": "boolean", "description": "code dependencies between the files, from the code graph (lattice graph); default: on with files when the graph is fresh"}})},
+	{"lattice_worktrees", "A repo's leftover agent worktrees under <repo>.wt/: size, merged, dirty, the agent holding each. prune=true removes the merged ones no live or parked agent holds that are clean or hold only untracked result files, which it copies to <lattice home>/results/ first (git refuses other uncommitted work; never forced): ask the user first, confirmed=true only after an explicit yes.", obj([]string{"dir"}, map[string]any{
+		"dir": str("the repo (absolute)"), "prune": map[string]any{"type": "boolean", "description": "remove the prunable worktrees"}, "confirmed": confirmedProp})},
+	{"lattice_branches", "A repo's lattice/ branches on origin, merged or not, and the agent on each. prune=true deletes the merged ones no live, parked or recently closed agent is on, from origin: ask the user first, confirmed=true only after an explicit yes.", obj([]string{"dir"}, map[string]any{
+		"dir": str("the repo (absolute)"), "prune": map[string]any{"type": "boolean", "description": "delete the merged branches from origin"}, "confirmed": confirmedProp})},
+	{"lattice_admiral_add", "Start another admiral beside main (its own pane, agents and reports), only when the user asks. lattice_admirals lists them. client=claude-desktop instead adds a pane-less admiral that the user drives from Claude Desktop: it writes Claude Desktop's config (backed up first), so it needs confirmed=true.", obj([]string{"name"}, map[string]any{
+		"name": str("new admiral name"), "profile": str("tool profile (default: main's), see lattice_profiles"),
+		"client": map[string]any{"type": "string", "enum": []string{"claude-desktop"}, "description": "an MCP client outside tmux to hook up as this admiral"}, "confirmed": confirmedProp})},
+	{"lattice_admiral_close", "Close another admiral (main only, only when the user asks): its pane closes and its agents and unread reports come to main.", obj([]string{"name"}, map[string]any{
+		"name": str("admiral name, see lattice_admirals")})},
+	{"lattice_changes", "What's new in lattice: the running version and its latest changelog lines, newest first. Use when the user asks what changed, or after [lattice updated] or [lattice upgraded itself].", obj(nil, map[string]any{
+		"limit": map[string]any{"type": "integer", "description": "lines to return (default 15)"}})},
+}
+
+// cliTimeout bounds one CLI-backed call; a git walk over many worktrees or a
+// push to origin may take a while, but never block the MCP loop for good.
+const cliTimeout = 2 * time.Minute
+
+// runLattice runs `<lattice binary> args...` in dir and returns its combined
+// output and exit code; err is set only when it could not run or timed out.
+func (s *Server) runLattice(dir string, args ...string) (string, int, error) {
+	if s.RunCLI != nil {
+		return s.RunCLI(dir, args...)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), cliTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, s.F.Exe, args...)
+	cmd.Dir = dir
+	// git children inherit the output pipe; don't wait on them past the kill.
+	cmd.WaitDelay = 5 * time.Second
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+	err := cmd.Run()
+	var ee *exec.ExitError
+	if errors.As(err, &ee) && ctx.Err() == nil {
+		return out.String(), ee.ExitCode(), nil
+	}
+	if err != nil {
+		return out.String(), -1, fmt.Errorf("lattice %s: %w", args[0], err)
+	}
+	return out.String(), 0, nil
+}
+
+// cliResult turns a run into a tool result: a non-zero exit is an error
+// carrying the command's own message.
+func cliResult(out string, code int, err error) (string, error) {
+	out = strings.TrimSpace(out)
+	if err != nil {
+		return out, err
+	}
+	if code != 0 {
+		if out == "" {
+			out = fmt.Sprintf("exit %d", code)
+		}
+		return "", errors.New(out)
+	}
+	return out, nil
+}
+
+func absDir(dir string) error {
+	if dir == "" || !filepath.IsAbs(dir) {
+		return fmt.Errorf("dir must be an absolute path")
+	}
+	return nil
+}
+
+// cliCall runs the tools of cliToolDefs.
+func (s *Server) cliCall(name string, a args) (string, error) {
+	switch name {
+	case "lattice_takeover":
+		if a.Name == "" {
+			return "", fmt.Errorf("name is required")
+		}
+		if err := s.scope(a.Name); err != nil {
+			return "", err
+		}
+		argv := []string{"takeover", a.Name}
+		if a.ACP {
+			argv = append(argv, "--acp")
+		}
+		return cliResult(s.runLattice("", argv...))
+	case "lattice_touching":
+		if err := absDir(a.Dir); err != nil {
+			return "", err
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), cliTimeout)
+		defer cancel()
+		use, note := graph.Auto(ctx, s.F.Home, a.Dir, a.Files, a.Graph)
+		if use {
+			return touchingGraph(ctx, s.F.Home, a.Dir, a.Files, lattice.ResultFiles(s.F.Store.Load()), a.Graph == nil)
+		}
+		ws, overlap, left, err := worktree.Touching(ctx, a.Dir, a.Dir, a.Files, lattice.ResultFiles(s.F.Store.Load()), false)
+		if err != nil {
+			return "", err
+		}
+		out := strings.TrimSpace(worktree.TouchingText(ws, len(a.Files) > 0, left))
+		switch {
+		case overlap:
+			out = "overlap:\n" + out
+		case out == "":
+			out = "no other worktree changes files"
+		}
+		if note != "" {
+			out += "\n" + note
+		}
+		return out, nil
+	case "lattice_worktrees", "lattice_branches":
+		if err := absDir(a.Dir); err != nil {
+			return "", err
+		}
+		argv := []string{strings.TrimPrefix(name, "lattice_"), "--repo", a.Dir}
+		if a.Prune {
+			if !a.Confirmed {
+				return "", fmt.Errorf("prune needs confirmed=true after the user said yes; list first without prune and ask")
+			}
+			argv = append(argv, "--prune")
+		}
+		return cliResult(s.runLattice(a.Dir, argv...))
+	case "lattice_admiral_add":
+		if strings.TrimSpace(a.Name) == "" {
+			return "", fmt.Errorf("name is required")
+		}
+		if a.Client != "" {
+			return s.connectClient(a)
+		}
+		argv := []string{"admiral", "add", a.Name}
+		if a.Profile != "" {
+			argv = append(argv, "--profile", a.Profile)
+		}
+		return cliResult(s.runLattice("", argv...))
+	case "lattice_admiral_close":
+		if strings.TrimSpace(a.Name) == "" {
+			return "", fmt.Errorf("name is required")
+		}
+		if s.Me() != board.Main {
+			return "", fmt.Errorf("only main closes an admiral; ask main or the user")
+		}
+		return cliResult(s.runLattice("", "admiral", "close", a.Name))
+	}
+	// lattice_changes
+	es := whatsnew.List(ailattice.Changelog, whatsnew.Repo())
+	out := strings.TrimSpace(whatsnew.Text(whatsnew.Version(), es, whatsnew.NewIDs(es)))
+	n := a.Limit
+	if n <= 0 {
+		n = 15
+	}
+	if lines := strings.Split(out, "\n"); len(lines) > n {
+		out = strings.Join(lines[:n], "\n") + fmt.Sprintf("\n(%d more lines: limit=N for more)", len(lines)-n)
+	}
+	return out, nil
+}
+
+// touchingGraph is lattice_touching with the graph, the text of `lattice
+// touching --graph` run in dir; auto: lattice chose the graph.
+func touchingGraph(ctx context.Context, home, dir string, files, ignore []string, auto bool) (string, error) {
+	cs, err := graph.Touching(ctx, home, dir, dir, files, ignore, "touching", auto)
+	if err != nil {
+		return "", err
+	}
+	out := strings.TrimSpace(graph.CouplingText(cs))
+	if graph.Overlaps(cs) {
+		return "overlap:\n" + out, nil
+	}
+	return out, nil
+}

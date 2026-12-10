@@ -1,0 +1,44 @@
+# Report appendix sections, in required order. `ledger` is the engine ledger name;
+# `id_field`/`id_prefix` define unit-local ids; `kind` maps onto engine record types.
+sections:
+  - {heading: Evidence,              ledger: evidence,      kind: evidence,     id_field: evidence_id, id_prefix: E}
+  - {heading: References,            ledger: references,    kind: reference,    id_field: ref_id,      id_prefix: R}
+  - {heading: Biological Findings,   ledger: findings,      kind: finding,      id_field: finding_id,  id_prefix: F}
+  - {heading: Null-Cause Findings,   ledger: null_findings, kind: null_finding, id_field: finding_id,  id_prefix: N}
+  - {heading: Pathways,              ledger: pathways,      kind: derived_view}
+  - {heading: Cell Type Specificity, ledger: cell_types,    kind: derived_view}
+
+required_fields:
+  evidence:      [evidence_id, evidence_slug, cell_type, genes, statistics, description]
+  references:    [ref_id, ref_slug, source, source_type, citation, url, description]
+  findings:      [finding_id, finding_type, summary, why_it_matters, cell_types, genes, comparators, direction,
+                  confidence, evidence_ids, ref_ids, literature_claim, lit_direction, lit_context, lit_novelty,
+                  main_caveats]
+  null_findings: [finding_id, finding_type, null_cause, trust, displacement, summary, why_it_matters, cell_types,
+                  genes, comparators, direction, confidence, evidence_ids, ref_ids, literature_claim,
+                  lit_direction, lit_context, lit_novelty, main_caveats]
+  pathways:      [pathway, finding_ids, cell_type, genes, direction, evidence_ids]
+  cell_types:    [cell_type, finding_ids, summary, evidence_ids, ref_ids]
+
+enums:
+  findings.finding_type: [cell_type_selectivity, cross_perturbation_contrast, convergent_module, buffered_response,
+                          homeostatic_compensation, literature_direction_mismatch, disease_mechanism_refinement,
+                          therapeutic_direction_warning, biomarker_candidate, negative_result, pathway_uncoupling,
+                          other]
+  null_findings.finding_type: [null_cause]
+  "*.confidence": [high, moderate, low, exploratory]
+  "*.lit_direction": [agree, disagree, ambiguous, no_literature, null]
+  "*.lit_novelty": [known, new_context, refinement, gap_filling, novel, null]
+  "*.lit_context[]": [species, cell_type, stage, modality, indirect]
+  null_findings.trust: [effect, weak_evidence_for_null, untrustworthy_null]
+  null_findings.displacement[].axis: [earlier_stage, unsampled_lineage, non_transcriptional_modality,
+                                      viability_abundance, requires_stronger_perturbation, combinatorial,
+                                      specific_allele, genuine_negative]
+  references.source_type: [pubmed, pmc, openalex, review, database, clinicaltrials, other]
+
+# Report body sections that must be present (Markdown headings, any depth).
+report_sections: [Key Biological Findings, Direct Dataset Observations, Literature Context,
+                  Integrated Interpretation, Null and Weak Results, Caveats, References]
+
+# Context vocabulary for validation of cell_type fields: <cell line> @ <dose> uM (50 lines x 3 doses).
+contexts: ["A-172 @ 0.05 uM", "A-172 @ 0.5 uM", "A-172 @ 5.0 uM", "A-427 @ 0.05 uM", "A-427 @ 0.5 uM", "A-427 @ 5.0 uM", "A498 @ 0.05 uM", "A498 @ 0.5 uM", "A498 @ 5.0 uM", "A549 @ 0.05 uM", "A549 @ 0.5 uM", "A549 @ 5.0 uM", "AN3 CA @ 0.05 uM", "AN3 CA @ 0.5 uM", "AN3 CA @ 5.0 uM", "AsPC-1 @ 0.05 uM", "AsPC-1 @ 0.5 uM", "AsPC-1 @ 5.0 uM", "BT-474 @ 0.05 uM", "BT-474 @ 0.5 uM", "BT-474 @ 5.0 uM", "C-33 A @ 0.05 uM", "C-33 A @ 0.5 uM", "C-33 A @ 5.0 uM", "C32 @ 0.05 uM", "C32 @ 0.5 uM", "C32 @ 5.0 uM", "CFPAC-1 @ 0.05 uM", "CFPAC-1 @ 0.5 uM", "CFPAC-1 @ 5.0 uM", "CHP-212 @ 0.05 uM", "CHP-212 @ 0.5 uM", "CHP-212 @ 5.0 uM", "COLO 205 @ 0.05 uM", "COLO 205 @ 0.5 uM", "COLO 205 @ 5.0 uM", "H4 @ 0.05 uM", "H4 @ 0.5 uM", "H4 @ 5.0 uM", "HCT15 @ 0.05 uM", "HCT15 @ 0.5 uM", "HCT15 @ 5.0 uM", "HEC-1-A @ 0.05 uM", "HEC-1-A @ 0.5 uM", "HEC-1-A @ 5.0 uM", "HOP62 @ 0.05 uM", "HOP62 @ 0.5 uM", "HOP62 @ 5.0 uM", "HS-578T @ 0.05 uM", "HS-578T @ 0.5 uM", "HS-578T @ 5.0 uM", "HT-29 @ 0.05 uM", "HT-29 @ 0.5 uM", "HT-29 @ 5.0 uM", "HepG2/C3A @ 0.05 uM", "HepG2/C3A @ 0.5 uM", "HepG2/C3A @ 5.0 uM", "Hs 766T @ 0.05 uM", "Hs 766T @ 0.5 uM", "Hs 766T @ 5.0 uM", "J82 @ 0.05 uM", "J82 @ 0.5 uM", "J82 @ 5.0 uM", "KATO III @ 0.05 uM", "KATO III @ 0.5 uM", "KATO III @ 5.0 uM", "LOX-IMVI @ 0.05 uM", "LOX-IMVI @ 0.5 uM", "LOX-IMVI @ 5.0 uM", "LS 180 @ 0.05 uM", "LS 180 @ 0.5 uM", "LS 180 @ 5.0 uM", "LoVo @ 0.05 uM", "LoVo @ 0.5 uM", "LoVo @ 5.0 uM", "MIA PaCa-2 @ 0.05 uM", "MIA PaCa-2 @ 0.5 uM", "MIA PaCa-2 @ 5.0 uM", "NCI-H1573 @ 0.05 uM", "NCI-H1573 @ 0.5 uM", "NCI-H1573 @ 5.0 uM", "NCI-H1792 @ 0.05 uM", "NCI-H1792 @ 0.5 uM", "NCI-H1792 @ 5.0 uM", "NCI-H2030 @ 0.05 uM", "NCI-H2030 @ 0.5 uM", "NCI-H2030 @ 5.0 uM", "NCI-H2122 @ 0.05 uM", "NCI-H2122 @ 0.5 uM", "NCI-H2122 @ 5.0 uM", "NCI-H23 @ 0.05 uM", "NCI-H23 @ 0.5 uM", "NCI-H23 @ 5.0 uM", "NCI-H2347 @ 0.05 uM", "NCI-H2347 @ 0.5 uM", "NCI-H2347 @ 5.0 uM", "NCI-H460 @ 0.05 uM", "NCI-H460 @ 0.5 uM", "NCI-H460 @ 5.0 uM", "NCI-H596 @ 0.05 uM", "NCI-H596 @ 0.5 uM", "NCI-H596 @ 5.0 uM", "NCI-H661 @ 0.05 uM", "NCI-H661 @ 0.5 uM", "NCI-H661 @ 5.0 uM", "PANC-1 @ 0.05 uM", "PANC-1 @ 0.5 uM", "PANC-1 @ 5.0 uM", "Panc 03.27 @ 0.05 uM", "Panc 03.27 @ 0.5 uM", "Panc 03.27 @ 5.0 uM", "RKO @ 0.05 uM", "RKO @ 0.5 uM", "RKO @ 5.0 uM", "RPMI-7951 @ 0.05 uM", "RPMI-7951 @ 0.5 uM", "RPMI-7951 @ 5.0 uM", "SHP-77 @ 0.05 uM", "SHP-77 @ 0.5 uM", "SHP-77 @ 5.0 uM", "SK-MEL-2 @ 0.05 uM", "SK-MEL-2 @ 0.5 uM", "SK-MEL-2 @ 5.0 uM", "SNU-1 @ 0.05 uM", "SNU-1 @ 0.5 uM", "SNU-1 @ 5.0 uM", "SNU-423 @ 0.05 uM", "SNU-423 @ 0.5 uM", "SNU-423 @ 5.0 uM", "SW 1088 @ 0.05 uM", "SW 1088 @ 0.5 uM", "SW 1088 @ 5.0 uM", "SW 1271 @ 0.05 uM", "SW 1271 @ 0.5 uM", "SW 1271 @ 5.0 uM", "SW 900 @ 0.05 uM", "SW 900 @ 0.5 uM", "SW 900 @ 5.0 uM", "SW1417 @ 0.05 uM", "SW1417 @ 0.5 uM", "SW1417 @ 5.0 uM", "SW48 @ 0.05 uM", "SW48 @ 0.5 uM", "SW48 @ 5.0 uM", "SW480 @ 0.05 uM", "SW480 @ 0.5 uM", "SW480 @ 5.0 uM", "hTERT-HPNE @ 0.05 uM", "hTERT-HPNE @ 0.5 uM", "hTERT-HPNE @ 5.0 uM"]

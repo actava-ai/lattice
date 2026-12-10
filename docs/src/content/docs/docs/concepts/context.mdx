@@ -1,0 +1,38 @@
+---
+title: "Context"
+description: "One card per agent, a fresh agent per task, and context modes that decide what units see of each other."
+---
+
+import CardLifecycle from "../../../../components/docs/CardLifecycle.astro";
+import ContextModes from "../../../../components/docs/ContextModes.astro";
+
+## One card, one agent
+
+Every agent works one card: a goal, a done-check and a result file. The board moves each card from queued to working, waiting on you and done, and Lattice runs the done-check itself when the agent says it has finished, so "done" is a command's exit code, not the agent's opinion.
+
+A new task goes to a fresh agent, so no agent drags a long history it no longer needs.
+
+<CardLifecycle />
+
+## Context modes
+
+What units see of each other is a mode you pick per campaign, or per unit with `peers`:
+
+<ContextModes />
+
+| Mode | What a unit sees | Use it to |
+|---|---|---|
+| Independent (default) | Its own goal and the inputs it needs | Explore: the unit that combines them compares independent answers, not an early consensus |
+| `peers = "headlines"` | Every unit's finding headlines, without evidence or folders | Steer a search: a unit sees what others found and takes another direction |
+| `peers = "finished"` | The results and folders of units that have finished | Build round on round from completed work |
+| `peers = "read"` | Its peers' folders while they work | Coordinate units on one shared problem |
+
+In every mode, units see the blockers others filed (`lattice pod board`).
+
+## What a unit leaves
+
+Every unit ends with a `summary.md` in `$LATTICE_UNIT_DIR`, a `cmd` unit as well as a goal unit. Its first line of text is the unit's answer in one line: the grid shows it in the unit's cell, and the campaign's report is made of the summaries of its last units. A unit records findings as it works with `lattice pod discover "<text>"` (`--importance high` flags one). The next round reads those, not anyone's transcript.
+
+## The shared workspace
+
+A campaign's folder on the Modal volume, `/lattice/runs/<id>/`, is its workspace, and this machine keeps a mirror of it. Every 60 s each sandbox copies its running units' work into `units/<unit>/work/` with the tail of their step log as `progress.log`, the sandboxes' view of the volume is refreshed, and this machine pushes its units' changes and pulls everyone else's. Each path has one writer, so nothing is merged. A unit that needs others pulls their output first, so it can run on either kind of box.

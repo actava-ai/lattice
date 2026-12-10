@@ -1,0 +1,175 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+
+	"github.com/actava-ai/lattice/internal/board"
+	"github.com/actava-ai/lattice/internal/graph"
+	"github.com/actava-ai/lattice/internal/lattice"
+	"github.com/actava-ai/lattice/internal/logx"
+	"github.com/actava-ai/lattice/internal/playbook"
+	"github.com/actava-ai/lattice/internal/prefs"
+	"github.com/actava-ai/lattice/internal/tools"
+	"github.com/actava-ai/lattice/internal/worktree"
+)
+
+// exitCode makes run end the process with this status and no error text.
+type exitCode int
+
+func (e exitCode) Error() string { return fmt.Sprintf("exit %d", int(e)) }
+
+// cmdPlaybook prints the worker playbook text for a directory at one effort
+// level. The level is the flag's, not the one a spawn into that dir
+// would pick: --effort shows any of them, and the default is pro. --profile
+// adds what that profile's agents get after it: the tool family's layer and
+// the prompt_note.
+func cmdPlaybook(args []string) error {
+	fs := cmdFlags("playbook")
+	effort := fs.String("effort", string(playbook.Pro), "effort level: light, standard or pro")
+	profile := fs.String("profile", "", "tool profile whose layers to add, e.g. agy")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	lvl, err := playbook.ParseLevel(*effort)
+	if err != nil {
+		return err
+	}
+	rest := fs.Args()
+	if len(rest) > 1 {
+		return fmt.Errorf("usage: lattice playbook [--effort light|standard|pro] [--profile NAME] [dir]")
+	}
+	dir := "."
+	if len(rest) == 1 {
+		dir = rest[0]
+	}
+	text, src := playbook.Resolve(lvl, logx.Home(), dir)
+	if *profile != "" {
+		tl, err := profileLayers(*profile)
+		if err != nil {
+			return err
+		}
+		if tl != "" {
+			text = strings.TrimRight(text, "\n") + "\n\n" + tl
+			src = append(src, "profile "+*profile)
+		}
+	}
+	fmt.Fprintf(os.Stderr, "# sources: %s\n", strings.Join(src, ", "))
+	fmt.Print(text)
+	if text != "" && !strings.HasSuffix(text, "\n") {
+		fmt.Println()
+	}
+	return nil
+}
+
+// profileLayers is lattice.ToolLayers for the named profile as tools.toml and
+// config.toml define it.
+func profileLayers(name string) (string, error) {
+	pr, err := prefs.Load()
+	if err != nil {
+		return "", fmt.Errorf("config.toml: %w", err)
+	}
+	ps, err := tools.LoadWith(logx.Home(), pr.ToolsDoc())
+	if err != nil {
+		return "", fmt.Errorf("tools.toml: %w", err)
+	}
+	p, ok := ps[name]
+	if !ok {
+		return "", fmt.Errorf("unknown profile %q (have %v)", name, tools.Names(ps))
+	}
+	return lattice.ToolLayers(p, ps), nil
+}
+
+// resultFiles are the task-card result files of every agent on the board.
+func resultFiles() []string { return lattice.ResultFiles(board.NewStore(logx.Home()).Load()) }
+
+// cmdTouching lists the files other worktrees of this repo change; with file
+// arguments it reports only overlaps. Exit 0: no overlap, 1: overlap, 2: error
+// (so a failed check never reads as all-clear).
+func cmdTouching(args []string) error {
+	code, err := touching(args)
+	if err != nil && lastFlags != nil {
+		return exitCode(2) // help or a bad flag: run prints it as for every command
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "lattice touching:", err)
+		return exitCode(2)
+	}
+	if code != 0 {
+		return exitCode(code)
+	}
+	return nil
+}
+
+func touching(args []string) (int, error) {
+	fs := cmdFlags("touching")
+	dir := fs.String("C", ".", "directory inside the repo")
+	asJSON := fs.Bool("json", false, "JSON output")
+	all := fs.Bool("all", false, "also list worktrees whose work is already in main")
+	withGraph := fs.Bool("graph", false, "also code dependencies between the files, from the code graph (default with files and text output: on when the graph is fresh)")
+	if err := fs.Parse(args); err != nil {
+		return 0, err
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		return 0, err
+	}
+	files := fs.Args()
+	ctx := context.Background()
+	var asked *bool
+	if flagSet(fs, "graph") || *asJSON {
+		asked = withGraph // JSON keeps its shape unless --graph is given
+	}
+	use, note := graph.Auto(ctx, logx.Home(), *dir, files, asked)
+	if note != "" {
+		fmt.Fprintln(os.Stderr, "lattice touching:", note)
+	}
+	if use {
+		return touchingGraph(ctx, *dir, cwd, files, *asJSON, asked == nil)
+	}
+	ws, overlap, left, err := worktree.Touching(ctx, *dir, cwd, files, resultFiles(), *all)
+	if err != nil {
+		return 0, err
+	}
+	if *asJSON {
+		if ws == nil {
+			ws = []worktree.Worktree{}
+		}
+		b, _ := json.MarshalIndent(ws, "", "  ")
+		fmt.Println(string(b))
+	} else {
+		fmt.Print(worktree.TouchingText(ws, len(files) > 0, left))
+	}
+	if overlap {
+		return 1, nil
+	}
+	return 0, nil
+}
+
+// touchingGraph is `lattice touching --graph`: the other worktrees
+// whose changes overlap the files, or are one code dependency away from
+// them, with the merge order that follows. Without files it checks this
+// worktree's own changes. The exit code stays the file-overlap answer. auto:
+// lattice chose the graph itself.
+func touchingGraph(ctx context.Context, dir, cwd string, files []string, asJSON, auto bool) (int, error) {
+	cs, err := graph.Touching(ctx, logx.Home(), dir, cwd, files, resultFiles(), "touching", auto)
+	if err != nil {
+		return 0, err
+	}
+	if asJSON {
+		if cs == nil {
+			cs = []graph.Coupling{}
+		}
+		b, _ := json.MarshalIndent(cs, "", "  ")
+		fmt.Println(string(b))
+	} else {
+		fmt.Print(graph.CouplingText(cs))
+	}
+	if graph.Overlaps(cs) {
+		return 1, nil
+	}
+	return 0, nil
+}

@@ -1,0 +1,62 @@
+---
+title: "Campaign files"
+description: "Write a campaign file by hand: units, groups, items, needs and what each unit leaves."
+---
+
+import CampaignGraph from "../../../../components/docs/CampaignGraph.astro";
+
+The grid's Claude writes campaign files for you. Write one yourself when you want exact control, then start it with `lattice campaign run <file>`.
+
+## A campaign file
+
+```toml
+[campaign]
+pool = "science"           # a [pools.science] section in ~/.config/lattice/config.toml
+name = "fit-sweep"         # the short name the grid shows (default: the campaign's id)
+model = "opus"             # claude --model for goal units (default: opus)
+retries = "2"              # default for every unit
+budget_usd = "20"          # stop starting units past this (spent, plus running units at their cap)
+
+[unit.fetch]
+cmd = "curl -s https://example.org/data.csv > $LATTICE_UNIT_DIR/data.csv && echo 'data.csv fetched' > $LATTICE_UNIT_DIR/summary.md"
+
+[unit.fit]
+count = "100"              # fit-001 … fit-100; {i} in goal or cmd is the number
+goal = "Fit model {i} to ../fetch/data.csv and write summary.md with its score."
+needs = ["fetch"]
+
+[unit.lens]
+items = ["AAPL", "MSFT", "NVDA"]  # one unit per item: lens-001 … lens-003
+goal = "Study {item} through this lens and write summary.md."
+
+[unit.synth]
+goal = "Compare the fits and write the report."
+needs = ["fit"]            # a group name: every unit of it
+```
+
+Only `pool` and one unit are required. Each value stays on one line, an array too. Every key: [Campaign file](/docs/reference/campaign-file/).
+
+<CampaignGraph />
+
+## Units
+
+- **Goal units** run a headless agent with a goal. **`cmd` units** run a shell line.
+- **`count`** repeats a unit as a group: `fit-001` to `fit-100`, with `{i}` the number.
+- **`items`** repeats a unit once per item, with `{item}` the item and `{i}` still its number. Give each unit its item this way rather than a list in the goal and `yours is number {i}`: units miscount a list (6 % of 500 did). `count` and `items` both given must agree; `{item}` without `items` is an error.
+- **`needs`** names units or groups that must finish first. A unit that needs others pulls their output first, so it can run on either kind of box.
+
+## What a unit leaves
+
+Every unit ends with a `summary.md` in `$LATTICE_UNIT_DIR`, a `cmd` unit as well as a goal unit. Its first line of text is the unit's answer in one line: the grid shows it in the unit's cell, and the campaign's report is made of the summaries of its last units. A goal unit's prompt asks its agent for one. A `cmd` unit has no agent to ask, so its script writes it, for example a line with its scores beside the JSON it saved (`base 2024: pass@8 0.767, avg@8 0.525`).
+
+A finished unit that wrote no Markdown file shows `□ no result` in its cell, and once the campaign has ended its cell says `no summary.md` and opening it lists the files it wrote. It still counts as done.
+
+## Run it
+
+```sh
+lattice campaign run survey.toml --id survey-1
+lattice grid survey-1            # the grid on this campaign
+lattice campaign results survey-1
+```
+
+Every campaign command: [Commands](/docs/reference/commands/#campaigns).

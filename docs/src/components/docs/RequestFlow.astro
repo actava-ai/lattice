@@ -1,0 +1,37 @@
+---
+// One request, end to end: your Claude writes a campaign, Lattice's scheduler
+// places each unit on a box under an account from the pool, and the answers
+// and findings come back to the grid. Lattice's own parts are in the accent.
+import Figure from "./Figure.astro";
+const boxes = [
+  { y: 30, title: "This machine", sub: "first, while memory fits" },
+  { y: 100, title: "Modal sandboxes", sub: "about 14 agents each" },
+  { y: 170, title: "Modal GPUs", sub: "one agent per GPU" },
+];
+---
+
+<Figure caption="One request, end to end. The parts in colour are Lattice; the rest is yours.">
+  <svg class="lf-svg" viewBox="0 0 760 300" role="img" aria-label="Your Claude Code writes a campaign file; Lattice's scheduler places each unit on this machine, Modal sandboxes or Modal GPUs, under the least-loaded account from the pool; answers and findings come back to the grid">
+    <defs>
+      <marker id="rf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" class="lf-arrowhead" /></marker>
+    </defs>
+    <g class="lf-line" marker-end="url(#rf-arrow)">
+      <path d="M152 128H186" />
+      <path d="M322 128H356" />
+      <path d="M492 120L536 64" />
+      <path d="M492 128H536" />
+      <path d="M492 136L536 194" />
+      <path d="M425 196V162" />
+    </g>
+    <path class="lf-line lf-dashed" d="M640 216V272H80V162" marker-end="url(#rf-arrow)" />
+    <text class="lf-note" x="360" y="290" text-anchor="middle">answers and findings, live in the grid</text>
+
+    <g class="lf-box"><rect x="10" y="100" width="142" height="58" rx="8" /><text class="lf-title" x="81" y="125" text-anchor="middle">Your Claude Code</text><text class="lf-sub" x="81" y="143" text-anchor="middle">in the grid</text></g>
+    <g class="lf-box lattice"><rect x="190" y="100" width="132" height="58" rx="8" /><text class="lf-title" x="256" y="125" text-anchor="middle">Campaign file</text><text class="lf-sub" x="256" y="143" text-anchor="middle">units and their needs</text></g>
+    <g class="lf-box lattice"><rect x="360" y="100" width="132" height="58" rx="8" /><text class="lf-title" x="426" y="125" text-anchor="middle">Scheduler</text><text class="lf-sub" x="426" y="143" text-anchor="middle">places each unit</text></g>
+    <g class="lf-box lattice"><rect x="360" y="198" width="132" height="58" rx="8" /><text class="lf-title" x="426" y="223" text-anchor="middle">Account pool</text><text class="lf-sub" x="426" y="241" text-anchor="middle">least-loaded account</text></g>
+    {boxes.map((b) => (
+      <g class="lf-box"><rect x="540" y={b.y} width="200" height="46" rx="8" /><text class="lf-title" x="640" y={b.y + 20} text-anchor="middle">{b.title}</text><text class="lf-sub" x="640" y={b.y + 36} text-anchor="middle">{b.sub}</text></g>
+    ))}
+  </svg>
+</Figure>

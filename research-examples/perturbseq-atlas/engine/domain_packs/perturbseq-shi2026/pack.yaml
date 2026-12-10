@@ -1,0 +1,57 @@
+pack_id: perturbseq-shi2026
+pack_version: 0.1.0
+description: >
+  Whole-brain in vivo Perturb-seq screen (Shi et al. 2026). Reference pack for replicating
+  Sun et al. 2026 (bioRxiv 2026.10.15.759436), "Distributed AI agents enable comprehensive
+  discovery of biological insights at scale".
+unit_kind: perturbation
+unit_field: gene_target            # column in the data view that identifies the unit
+control_unit_prefixes: [Safe_target_]
+views:
+  # Recipes executed by the engine's view builder (app/fs/views.py). Sources:
+  #   hf://<repo>/<path>        gated HuggingFace file (downloaded into the data Volume)
+  #   reference://<path>        file in the reference repo checkout (distributed_agent/)
+  #   view://<name>             another view of this pack
+  full:
+    source: hf://datasets/perturbai/wholebrain_crispr_atlas/analysis/2603_shi_manuscript/diff_expr_genes/wilcoxon_de_results_group_name_final_data_no_multi_guide_cells.parquet
+    mount_name: screen_de.parquet   # neutral name inside agent containers (source path is deny-listed)
+  dev18:                            # 18 showcase targets bundled with the reference repo; local development
+    source: reference://data/inputs/biology/differential_expression.parquet
+    mount_name: screen_de.parquet
+  train:                            # R5 held-out DEG-count task: the 272 held-out targets are physically absent
+    source: view://full
+    exclude_units: {file: evals/tasks/holdout-prediction/deg-count-targets.csv, column: target_name}
+    mount_name: screen_de.parquet
+  shuffled_within:                  # R3 identity shuffle (permutation among 150 screen targets)
+    source: view://full
+    relabel_units: {file: evals/shuffles/within_screen.csv,
+                    from: original_gene, to: new_gene}
+    mount_name: screen_de.parquet
+  shuffled_out:                     # R3 identity shuffle (150 targets relabelled to out-of-screen genes)
+    source: view://full
+    relabel_units: {file: evals/shuffles/out_of_screen.csv,
+                    from: original_gene, to: new_gene}
+    mount_name: screen_de.parquet
+  nocounts:                         # R6 depletion task: per-target cell counts encode depletion, so they are removed
+    source: view://full
+    drop_columns: [n_pert_matched, n_ctrl_matched]
+    mount_name: screen_de.parquet
+required_view_columns: [names, gene_target, group_name, logfoldchanges, pvals, pvals_adj, scores,
+                        n_pert_matched, n_ctrl_matched]
+contracts:
+  unit:
+    task: prompts/unit_task.md      # verbatim paper prompt (shi_holdout release)
+    placeholders: {unit: "{gene_target}", data_path: "{parquet_path}"}
+taxonomy: taxonomy.yaml
+leakage: leakage.yaml
+skills:
+  - ncbi-entrez-skill
+  - ncbi-pmc-skill
+  - uniprot-skill
+  - string-skill
+  - reactome-skill
+  - quickgo-skill
+  - opentargets-skill
+  - ensembl-skill
+  - human-protein-atlas-skill
+python_requirements: [pandas, pyarrow, duckdb, numpy, scipy, requests]

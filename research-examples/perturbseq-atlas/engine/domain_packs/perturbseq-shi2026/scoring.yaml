@@ -1,0 +1,30 @@
+# Deterministic facet scores for findings (plan §Phase 2 step 6; engine: app/synthesis/scoring.py).
+# Each facet maps to [0, 1]; facet_score = sum(weight * facet) - caveat penalty, and priority blends it with the
+# LLM so-what interest where a grade exists.
+facets:
+  novelty:
+    field: lit_novelty
+    map: {novel: 1.0, gap_filling: 0.8, refinement: 0.6, new_context: 0.5, known: 0.1, null: 0.3}
+    direction_bonus: {disagree: 0.2, ambiguous: 0.05, no_literature: 0.1, agree: 0.0, null: 0.0}
+  impact:
+    field: finding_type
+    map: {disease_mechanism_refinement: 1.0, therapeutic_direction_warning: 1.0, convergent_module: 0.9,
+          pathway_uncoupling: 0.8, literature_direction_mismatch: 0.8, cross_perturbation_contrast: 0.7,
+          homeostatic_compensation: 0.7, biomarker_candidate: 0.7, cell_type_selectivity: 0.6,
+          buffered_response: 0.5, negative_result: 0.2, other: 0.4, null_cause: 0.1}
+  confidence:
+    field: confidence
+    map: {high: 1.0, moderate: 0.7, low: 0.4, exploratory: 0.2}
+  evidence_breadth:        # evidence rows and contexts, each saturating
+    evidence_saturation: 5
+    context_saturation: 4
+  convergence:             # distinct other units implicating the finding's entities with a positive effect
+    saturation: 20
+weights: {novelty: 0.2, impact: 0.2, confidence: 0.2, evidence_breadth: 0.15, convergence: 0.25}
+caveat_penalty:
+  per_hit: 0.05
+  max: 0.25
+  patterns: ["single gene", "single cell group", "one cell group", "fragile", "nominal", "no (?:detectable|measurable) (?:on-target )?knockdown",
+             "weak knockdown", "small n", "few (?:cells|nuclei)", "n ?= ?[1-9]\\d?\\b", "not replicated", "exploratory"]
+priority:
+  facet_weight: 0.5        # priority = facet_weight * facet_score + (1 - facet_weight) * so_what interest

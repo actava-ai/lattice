@@ -1,0 +1,140 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"sort"
+	"strings"
+
+	"github.com/actava-ai/lattice/internal/companion"
+	"github.com/actava-ai/lattice/internal/lattice"
+	"github.com/actava-ai/lattice/internal/prefs"
+)
+
+// configExplain is `lattice config explain`: the settings a spawn of a profile
+// gets, each with the layer that set it, and the LATTICE_* variables set in
+// this environment.
+type configExplain struct {
+	Profile      string          `json:"profile"`
+	Config       string          `json:"config"`
+	Settings     []prefs.Setting `json:"settings"`
+	Integrations []prefs.Setting `json:"integrations"`
+	Env          []string        `json:"env"`
+}
+
+func cmdConfig(f *lattice.Lattice, args []string) error {
+	const usage = "usage: lattice config explain [--json] [profile]"
+	if len(args) == 0 || args[0] != "explain" {
+		return errors.New(usage)
+	}
+	fs := cmdFlags("config explain")
+	asJSON := fs.Bool("json", false, "print JSON")
+	if err := fs.Parse(args[1:]); err != nil {
+		return err
+	}
+	if fs.NArg() > 1 {
+		return errors.New(usage)
+	}
+	profile := f.DefaultProfile()
+	if fs.NArg() == 1 {
+		profile = fs.Arg(0)
+	}
+	if _, ok := f.Profiles[profile]; !ok {
+		return fmt.Errorf("unknown profile %q (lattice profiles lists them)", profile)
+	}
+	out := configExplain{Profile: profile, Config: prefs.Path(), Env: latticeEnv(os.Environ())}
+	out.Settings = append([]prefs.Setting{f.ExplainDriver(profile)}, f.Prefs.Explain(profile)...)
+	out.Integrations = explainIntegrations(f.Prefs)
+	if *asJSON {
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		return enc.Encode(out)
+	}
+	fmt.Printf("profile %s, config %s\n", out.Profile, out.Config)
+	for _, s := range out.Settings {
+		fmt.Printf("  %-16s %-24s %s\n", s.Key, s.Value, s.Source)
+	}
+	fmt.Println("integrations:")
+	for _, s := range out.Integrations {
+		fmt.Printf("  %-16s %-24s %s\n", s.Key, s.Value, s.Source)
+	}
+	if len(out.Env) > 0 {
+		fmt.Println("environment:")
+		for _, e := range out.Env {
+			fmt.Println("  " + e)
+		}
+	}
+	return nil
+}
+
+// secretName reports whether an env name looks like it holds a credential.
+func secretName(k string) bool {
+	for _, w := range []string{"TOKEN", "SECRET", "KEY", "PASS"} {
+		if strings.Contains(k, w) {
+			return true
+		}
+	}
+	return false
+}
+
+// latticeEnv is the LATTICE_* variables of env, sorted, with credential
+// values hidden.
+func latticeEnv(env []string) []string {
+	out := []string{}
+	for _, e := range env {
+		k, v, _ := strings.Cut(e, "=")
+		if !strings.HasPrefix(k, "LATTICE_") {
+			continue
+		}
+		if secretName(k) {
+			v = "(set)"
+		}
+		out = append(out, k+"="+v)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// explainIntegrations is one row per companion: the binary it
+// resolves to and where that came from (an env variable, [integrations.<name>]
+// or PATH), then the adapter keys each configured section sets. Values of
+// credential-looking keys are hidden.
+func explainIntegrations(p *prefs.Prefs) []prefs.Setting {
+	out := []prefs.Setting{}
+	for _, sp := range companion.Registered() {
+		t, err := companion.Find(sp)
+		val, src := t.Path, t.Source
+		var e *companion.Error
+		switch {
+		case errors.As(err, &e) && errors.Is(e.Err, companion.ErrOff):
+			val = "off"
+		case err != nil:
+			val = "(" + err.Error() + ")"
+		}
+		if src == "config" {
+			src = "[integrations." + sp.Name + "]"
+		}
+		if src == "" {
+			src = "PATH"
+		}
+		out = append(out, prefs.Setting{Key: sp.Name, Value: val, Source: src})
+	}
+	for _, n := range p.IntegrationNames() {
+		in := p.Integration(n)
+		keys := make([]string, 0, len(in.Values))
+		for k := range in.Values {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			v := in.Values[k]
+			if secretName(strings.ToUpper(k)) {
+				v = "(set)"
+			}
+			out = append(out, prefs.Setting{Key: n + "." + k, Value: v, Source: "[integrations." + n + "]"})
+		}
+	}
+	return out
+}

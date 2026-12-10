@@ -1,0 +1,10 @@
+{
+  "release": "s3-main-t2-wave1",
+  "references": 12719,
+  "consistent": 12320,
+  "mismatch": 30,
+  "unresolved": 81,
+  "no_identifier": 288,
+  "resolved_rate": 0.9934840318558442,
+  "consistent_rate": 0.9686296092460099
+}

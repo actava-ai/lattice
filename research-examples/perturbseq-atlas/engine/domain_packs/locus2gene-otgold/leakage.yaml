@@ -1,0 +1,10 @@
+source_published: "2019-11-08"     # opentargets/genetics-gold-standards, gwas_gold_standards.191108
+source_description: Open Targets Genetics gold-standard GWAS loci with curated causal genes
+# The curated causal gene is the answer, so the gold-standard set and the L2G model trained on it are denied.
+deny_patterns:
+  - "genetics-gold-standards"
+  - "gwas_gold_standards"
+  - "opentargets.org"
+  - "opentargets.io"
+  - "locus2gene"
+  - "locus-to-gene score"

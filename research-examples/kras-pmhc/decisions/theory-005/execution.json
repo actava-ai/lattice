@@ -1,0 +1,32 @@
+{
+  "status": "rejected",
+  "cost_usd": 0.721245,
+  "validation": {
+    "unit_id": "falsify-004",
+    "ok": false,
+    "errors": [
+      "leakage.deny_pattern: 1 withheld-source pattern(s) matched: ['229cf6fa3a62']"
+    ],
+    "warnings": [
+      "inline.finding_not_in_body: M001",
+      "context.unknown@claims/C113: cell_type='CaM-peptide PPI'",
+      "context.unknown@claims/C114: cell_type='CaM-peptide PPI'",
+      "context.unknown@claims/C115: cell_type='colicin DNase / Im protein'",
+      "context.unknown@claims/C120: cell_type='generic protein design'",
+      "context.unknown@claims/C133: cell_type='generic protein design'",
+      "context.unknown@claims/C122: cell_type='TCR-pMHC'",
+      "context.unknown@claims/C126: cell_type='murine TCR-pMHC II'",
+      "context.unknown@mechanisms/M001: cell_types='pmhc_complex'"
+    ],
+    "error_codes": {
+      "leakage.deny_pattern": 1
+    },
+    "records": {
+      "references": 6,
+      "claims": 7,
+      "mechanisms": 1,
+      "proposals": 0,
+      "falsification": 10
+    }
+  }
+}

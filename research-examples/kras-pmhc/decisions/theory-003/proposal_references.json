@@ -1,0 +1,169 @@
+[
+ {
+  "ref_id": "R091",
+  "ref_slug": "geng2016_r091",
+  "source": "pubmed",
+  "source_type": "pubmed",
+  "citation": "Geng, Vangone, Bonvin (2016). Exploring the interplay between experimental methods and the performance of predictors of binding affinity change upon mutations in protein complexes. Protein Engineering, Design and Selection. doi:10.1093/protein/gzw020",
+  "url": "https://doi.org/10.1093/protein/gzw020",
+  "description": "Corpus reference used for the ddG evidence rows; DOI recorded in corpus as Crossref-registered; not re-resolved in this session.",
+  "doi": "10.1093/protein/gzw020",
+  "title": "Exploring the interplay between experimental methods and the performance of predictors of binding affinity change upon mutations in protein complexes",
+  "authors": [
+   "Geng",
+   "Vangone",
+   "Bonvin"
+  ],
+  "year": 2016,
+  "venue": "Protein Engineering, Design and Selection",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (PMID 27284087); DOI registered per Crossref; full text not retrieved",
+  "cited_by_proposal": false
+ },
+ {
+  "ref_id": "R108",
+  "ref_slug": "geng2018_r108",
+  "source": "pubmed",
+  "source_type": "pubmed",
+  "citation": "Geng, Vangone, Folkers (2018). iSEE: Interface structure, evolution, and energy-based machine learning predictor of binding affinity changes upon mutations. Proteins: Structure, Function, and Bioinformatics. doi:10.1002/prot.25630",
+  "url": "https://doi.org/10.1002/prot.25630",
+  "description": "Corpus reference used for the ddG evidence rows; DOI recorded in corpus as Crossref-registered; not re-resolved in this session.",
+  "doi": "10.1002/prot.25630",
+  "title": "iSEE: Interface structure, evolution, and energy-based machine learning predictor of binding affinity changes upon mutations",
+  "authors": [
+   "Geng",
+   "Vangone",
+   "Folkers"
+  ],
+  "year": 2018,
+  "venue": "Proteins: Structure, Function, and Bioinformatics",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (PMID 30417935); DOI registered per Crossref; full text not retrieved",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R106",
+  "ref_slug": "jankauskaite2018_r106",
+  "source": "pubmed",
+  "source_type": "pubmed",
+  "citation": "Jankauskaite, Jimenez-Garcia, Dapkunas (2018). SKEMPI 2.0: an updated benchmark of changes in protein-protein binding energy, kinetics and thermodynamics upon mutation. Bioinformatics. doi:10.1093/bioinformatics/bty635",
+  "url": "https://doi.org/10.1093/bioinformatics/bty635",
+  "description": "Corpus reference used for the ddG evidence rows; DOI recorded in corpus as Crossref-registered; not re-resolved in this session.",
+  "doi": "10.1093/bioinformatics/bty635",
+  "title": "SKEMPI 2.0: an updated benchmark of changes in protein-protein binding energy, kinetics and thermodynamics upon mutation",
+  "authors": [
+   "Jankauskaite",
+   "Jimenez-Garcia",
+   "Dapkunas"
+  ],
+  "year": 2018,
+  "venue": "Bioinformatics",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (PMID 30020414); DOI registered per Crossref; full text not retrieved",
+  "cited_by_proposal": false
+ },
+ {
+  "ref_id": "R148",
+  "ref_slug": "wee2024_r148",
+  "source": "pubmed",
+  "source_type": "pubmed",
+  "citation": "Wee, Wei (2024). Evaluation of AlphaFold 3's Protein-Protein Complexes for Predicting Binding Free Energy Changes upon Mutation. Journal of Chemical Information and Modeling. doi:10.1021/acs.jcim.4c00976",
+  "url": "https://doi.org/10.1021/acs.jcim.4c00976",
+  "description": "Corpus reference used for the ddG evidence rows; DOI recorded in corpus as Crossref-registered; not re-resolved in this session.",
+  "doi": "10.1021/acs.jcim.4c00976",
+  "title": "Evaluation of AlphaFold 3's Protein-Protein Complexes for Predicting Binding Free Energy Changes upon Mutation",
+  "authors": [
+   "Wee",
+   "Wei"
+  ],
+  "year": 2024,
+  "venue": "Journal of Chemical Information and Modeling",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (PMID 39116039); DOI registered per Crossref; full text not retrieved",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R137",
+  "ref_slug": "valdes-tresanco2023_r137",
+  "source": "pubmed",
+  "source_type": "pubmed",
+  "citation": "Valdes-Tresanco, Valdes-Tresanco, Moreno (2023). Assessment of Different Parameters on the Accuracy of Computational Alanine Scanning of Protein-Protein Complexes with the Molecular Mechanics/Generalized Born Surface Area Method. The Journal of Physical Chemistry B. doi:10.1021/acs.jpcb.2c07079",
+  "url": "https://doi.org/10.1021/acs.jpcb.2c07079",
+  "description": "Corpus reference used for the ddG evidence rows; DOI recorded in corpus as Crossref-registered; not re-resolved in this session.",
+  "doi": "10.1021/acs.jpcb.2c07079",
+  "title": "Assessment of Different Parameters on the Accuracy of Computational Alanine Scanning of Protein-Protein Complexes with the Molecular Mechanics/Generalized Born Surface Area Method",
+  "authors": [
+   "Valdes-Tresanco",
+   "Valdes-Tresanco",
+   "Moreno"
+  ],
+  "year": 2023,
+  "venue": "The Journal of Physical Chemistry B",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (PMID 36661180); DOI registered per Crossref; full text not retrieved",
+  "cited_by_proposal": false
+ },
+ {
+  "ref_id": "R099",
+  "ref_slug": "goodacre2017_r099",
+  "source": "pubmed",
+  "source_type": "pubmed",
+  "citation": "Goodacre, Edwards, Danielsen (2017). Predicting nsSNPs that Disrupt Protein-Protein Interactions Using Docking. IEEE/ACM Transactions on Computational Biology and Bioinformatics. doi:10.1109/tcbb.2016.2520931",
+  "url": "https://doi.org/10.1109/tcbb.2016.2520931",
+  "description": "Corpus reference used for the ddG evidence rows; DOI recorded in corpus as Crossref-registered; not re-resolved in this session.",
+  "doi": "10.1109/tcbb.2016.2520931",
+  "title": "Predicting nsSNPs that Disrupt Protein-Protein Interactions Using Docking",
+  "authors": [
+   "Goodacre",
+   "Edwards",
+   "Danielsen"
+  ],
+  "year": 2017,
+  "venue": "IEEE/ACM Transactions on Computational Biology and Bioinformatics",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (PMID 26812731); DOI registered per Crossref; full text not retrieved",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R182",
+  "ref_slug": "sanchez2026_r182",
+  "source": "pubmed",
+  "source_type": "pubmed",
+  "citation": "Sanchez, Guo, Gao (2026). Salt Bridge Builder: Using Residue Distances to Predict Salt Bridge Formation. Journal of Chemical Information and Modeling. doi:10.1021/acs.jcim.6c00516",
+  "url": "https://doi.org/10.1021/acs.jcim.6c00516",
+  "description": "Corpus reference used for the ddG evidence rows; DOI recorded in corpus as Crossref-registered; not re-resolved in this session.",
+  "doi": "10.1021/acs.jcim.6c00516",
+  "title": "Salt Bridge Builder: Using Residue Distances to Predict Salt Bridge Formation",
+  "authors": [
+   "Sanchez",
+   "Guo",
+   "Gao"
+  ],
+  "year": 2026,
+  "venue": "Journal of Chemical Information and Modeling",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (PMID 41941605); DOI registered per Crossref; full text not retrieved",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R095",
+  "ref_slug": "xiong2017_r095",
+  "source": "pubmed",
+  "source_type": "pubmed",
+  "citation": "Xiong, Zhang, Zheng (2017). BindProfX: Assessing Mutation-Induced Binding Affinity Change by Protein Interface Profiles with Pseudo-Counts. Journal of Molecular Biology. doi:10.1016/j.jmb.2016.11.022",
+  "url": "https://doi.org/10.1016/j.jmb.2016.11.022",
+  "description": "Corpus reference used for the ddG evidence rows; DOI recorded in corpus as Crossref-registered; not re-resolved in this session.",
+  "doi": "10.1016/j.jmb.2016.11.022",
+  "title": "BindProfX: Assessing Mutation-Induced Binding Affinity Change by Protein Interface Profiles with Pseudo-Counts",
+  "authors": [
+   "Xiong",
+   "Zhang",
+   "Zheng"
+  ],
+  "year": 2017,
+  "venue": "Journal of Molecular Biology",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (PMID 27899282); DOI registered per Crossref; full text not retrieved",
+  "cited_by_proposal": true
+ }
+]

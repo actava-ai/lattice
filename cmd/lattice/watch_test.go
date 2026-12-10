@@ -1,0 +1,409 @@
+package main
+
+import (
+	"fmt"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/actava-ai/lattice/internal/board"
+	"github.com/actava-ai/lattice/internal/lattice"
+	"github.com/actava-ai/lattice/internal/status"
+	"github.com/actava-ai/lattice/internal/tmux"
+	"github.com/actava-ai/lattice/internal/watch"
+)
+
+func hookTestLattice(t *testing.T) *lattice.Lattice {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("LATTICE_CONFIG", filepath.Join(home, "no-config.toml"))
+	tc := &tmux.Client{Socket: fmt.Sprintf("lattice-test-%d", rand.Int63()), Config: "/dev/null"}
+	t.Cleanup(func() { tc.KillServer() })
+	f, err := lattice.New(tc, home, "/nonexistent")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+// A tools.toml block that doesn't parse must not break the hook: it once made
+// every pretooluse exit 1, which blocked every tool call of every agent.
+func TestCmdHookBrokenToolsToml(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("LATTICE_CONFIG", filepath.Join(home, "no-config.toml"))
+	broken := "[kagent-x]\ncommand = \"lattice\"\nacp = [\"--context\", \"x\",\n"
+	if err := os.WriteFile(filepath.Join(home, "tools.toml"), []byte(broken), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tc := &tmux.Client{Socket: fmt.Sprintf("lattice-test-%d", rand.Int63()), Config: "/dev/null"}
+	t.Cleanup(func() { tc.KillServer() })
+	f, err := lattice.New(tc, home, "/nonexistent")
+	if err != nil {
+		t.Fatalf("lattice.New with a broken tools.toml: %v", err)
+	}
+	if err := cmdHook(f, []string{"pretooluse", "--agent", "a1"}); err != nil {
+		t.Fatal(err)
+	}
+	if s, ok := status.ReadState(status.StateDir(home), "a1"); !ok || s.Status != status.Working {
+		t.Fatalf("state: %+v ok=%v", s, ok)
+	}
+}
+
+// `lattice hook <event> --agent NAME` is what a tool's own hook runs; it writes
+// the state file the watcher stats.
+func TestCmdHook(t *testing.T) {
+	f := hookTestLattice(t)
+	if err := cmdHook(f, []string{"Notification", "--agent", "a1", "--waiting-for", "needs permission"}); err != nil {
+		t.Fatal(err)
+	}
+	s, ok := status.ReadState(status.StateDir(f.Home), "a1")
+	if !ok || s.Status != status.Waiting || s.WaitingFor != "needs permission" {
+		t.Fatalf("state: %+v ok=%v", s, ok)
+	}
+	if time.Since(s.At) > time.Minute {
+		t.Errorf("stamped %v", s.At)
+	}
+	// The agent name may come from the environment, which is how it reaches
+	// a hook command inside the pane.
+	t.Setenv("LATTICE_AGENT", "a2")
+	if err := cmdHook(f, []string{"stop"}); err != nil {
+		t.Fatal(err)
+	}
+	if s, ok := status.ReadState(status.StateDir(f.Home), "a2"); !ok || s.Status != status.Idle {
+		t.Fatalf("env agent: %+v ok=%v", s, ok)
+	}
+	// An event lattice does not know is ignored, not an error: a broken hook
+	// must never break the agent.
+	os.Unsetenv("LATTICE_AGENT")
+	if err := cmdHook(f, []string{"SomeFutureEvent", "--agent", "a3"}); err != nil {
+		t.Errorf("unknown event: %v", err)
+	}
+	if _, ok := status.ReadState(status.StateDir(f.Home), "a3"); ok {
+		t.Error("unknown event wrote a state")
+	}
+	if err := cmdHook(f, []string{}); err == nil {
+		t.Error("no event should be a usage error")
+	}
+}
+
+// withStdin runs fn with os.Stdin reading payload, as a tool's hook does.
+func withStdin(t *testing.T, payload string, fn func()) {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "stdin.json")
+	os.WriteFile(p, []byte(payload), 0o644)
+	r, err := os.Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	old := os.Stdin
+	os.Stdin = r
+	defer func() { os.Stdin = old }()
+	fn()
+}
+
+func TestCmdHookPlugin(t *testing.T) {
+	f := hookTestLattice(t)
+	dir := status.StateDir(f.Home)
+	// A subagent's start records it and leaves the status alone; so does a
+	// tool call inside the subagent (Copilot's agentId).
+	withStdin(t, `{"agentName":"explore"}`, func() {
+		if err := cmdHook(f, []string{"subagentstart", "--agent", "a1"}); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if subs, ok := status.ReadHookSubs(f.Home, "a1", time.Now()); !ok || len(subs) != 1 || subs[0].Name != "explore" || subs[0].State != status.SubRunning {
+		t.Fatalf("subs %+v %v", subs, ok)
+	}
+	withStdin(t, `{"agentId":"s1","toolName":"bash"}`, func() { cmdHook(f, []string{"preToolUse", "--agent", "a1"}) })
+	if _, ok := status.ReadState(dir, "a1"); ok {
+		t.Error("subagent events wrote the agent's status")
+	}
+	// The host owns an ACP agent's status: --no-status keeps subagents only.
+	withStdin(t, `{"agentType":"explore"}`, func() { cmdHook(f, []string{"subagentStop", "--agent", "a1", "--no-status"}) })
+	cmdHook(f, []string{"agentStop", "--agent", "a1", "--no-status"})
+	if _, ok := status.ReadState(dir, "a1"); ok {
+		t.Error("--no-status wrote a status")
+	}
+	if subs, _ := status.ReadHookSubs(f.Home, "a1", time.Now()); len(subs) != 1 || subs[0].State != status.SubDone {
+		t.Errorf("subs after stop %+v", subs)
+	}
+	// A notification's kind is what it waits for.
+	withStdin(t, `{"notification_type":"idle_prompt"}`, func() { cmdHook(f, []string{"Notification", "--agent", "a1"}) })
+	if s, ok := status.ReadState(dir, "a1"); !ok || s.Status != status.Waiting || s.WaitingFor != "idle prompt" {
+		t.Errorf("notification: %+v %v", s, ok)
+	}
+}
+
+func TestHookPayload(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "in.json")
+	os.WriteFile(p, []byte(`{"message":"  Claude needs your permission  ","other":1}`), 0o644)
+	r, _ := os.Open(p)
+	defer r.Close()
+	if got := hookPayload(r).Message; got != "Claude needs your permission" {
+		t.Errorf("payload %q", got)
+	}
+	os.WriteFile(p, []byte("not json"), 0o644)
+	r2, _ := os.Open(p)
+	defer r2.Close()
+	if got := hookPayload(r2); got != (status.Payload{}) {
+		t.Errorf("broken payload %+v", got)
+	}
+}
+
+// `lattice watch --once` refreshes and exits, and --stop on a lattice with no
+// watcher says so instead of failing.
+func TestCmdWatchOnceAndStop(t *testing.T) {
+	f := hookTestLattice(t)
+	if err := cmdWatch(f, []string{"--once"}); err != nil {
+		t.Fatalf("watch --once: %v", err)
+	}
+	if watch.Live(f.Home, time.Now()) {
+		t.Error("--once left a heartbeat")
+	}
+	if err := cmdWatch(f, []string{"--stop"}); err != nil {
+		t.Fatalf("watch --stop: %v", err)
+	}
+}
+
+// fakeAdmiralLattice is a lattice with one agent and a scripted admiral pane:
+// typed text lands in box, Enter moves it to submitted.
+type fakeAdmiralLattice struct {
+	f         *lattice.Lattice
+	mu        sync.Mutex
+	box       string
+	submitted []string
+	idle      bool
+}
+
+func newFakeAdmiralLattice(t *testing.T) *fakeAdmiralLattice {
+	t.Helper()
+	f := hookTestLattice(t)
+	os.WriteFile(filepath.Join(f.Home, "tools.toml"),
+		[]byte("[cat]\ncommand = \"sh\"\nargs = [\"-c\", \"cat\"]\npatterns = \"fake\"\n"), 0o644)
+	f, err := lattice.New(f.T, f.Home, "/nonexistent")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.Spawn("a", "cat", f.Home, ""); err != nil {
+		t.Fatal(err)
+	}
+	a := &fakeAdmiralLattice{f: f}
+	f.SupPane = func() lattice.AdmiralView {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return lattice.AdmiralView{Pane: "%sup", Idle: a.idle, Box: true, Input: a.box}
+	}
+	f.TypeText = func(pane, text string) error {
+		a.mu.Lock()
+		a.box += text
+		a.mu.Unlock()
+		return nil
+	}
+	f.PressKeys = func(pane string, keys ...string) error {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		for _, k := range keys {
+			if k == "Enter" {
+				a.submitted = append(a.submitted, a.box)
+				a.box = ""
+			}
+		}
+		return nil
+	}
+	return a
+}
+
+func (a *fakeAdmiralLattice) goIdle() { a.mu.Lock(); a.idle = true; a.mu.Unlock() }
+
+func (a *fakeAdmiralLattice) lines() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return append([]string(nil), a.submitted...)
+}
+
+// A report that lands while the admiral is busy is typed by the watcher's
+// poll once the pane goes idle: the watcher owns the once-a-poll
+// housekeeping, so a wake is never left queued when no overview is open.
+func TestCmdWatchDeliversQueuedWake(t *testing.T) {
+	watch.StopEvery = 50 * time.Millisecond
+	t.Cleanup(func() { watch.StopEvery = 5 * time.Second })
+	a := newFakeAdmiralLattice(t)
+	f := a.f
+	if _, err := f.Report("a", "blocked", "need creds"); err != nil {
+		t.Fatal(err)
+	}
+	if len(a.lines()) != 0 {
+		t.Fatalf("typed into a busy admiral: %q", a.lines())
+	}
+	done := make(chan error, 1)
+	go func() { done <- cmdWatch(f, []string{"--interval", "100ms", "--tick", "50ms"}) }()
+	t.Cleanup(func() {
+		f.T.KillServer() // the watcher exits when the lattice session goes
+		select {
+		case <-done:
+		case <-time.After(10 * time.Second):
+			t.Error("watcher did not exit")
+		}
+	})
+	a.goIdle()
+	want := lattice.ReportLine("a", "blocked", "need creds")
+	for i := 0; i < 100 && len(a.lines()) == 0; i++ {
+		time.Sleep(50 * time.Millisecond)
+	}
+	if got := a.lines(); len(got) != 1 || got[0] != want {
+		t.Fatalf("watcher did not deliver the queued wake: %q", got)
+	}
+}
+
+// `lattice watch --once` is a refresh, not a resident poll: it must not
+// auto-close agents, run somebody's done-check or wake the admiral.
+func TestCmdWatchOnceDoesNoHousekeeping(t *testing.T) {
+	a := newFakeAdmiralLattice(t)
+	a.goIdle()
+	if _, err := a.f.Report("a", "blocked", "need creds"); err != nil {
+		t.Fatal(err)
+	}
+	if len(a.lines()) != 1 {
+		t.Fatalf("the report itself did not wake the admiral: %q", a.lines())
+	}
+	if err := cmdWatch(a.f, []string{"--once"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := a.lines(); len(got) != 1 {
+		t.Fatalf("--once did housekeeping: %q", got)
+	}
+	// Nor may it claim a queued spawn: it exits before starting it, which
+	// would leave the agent claimed on the board and never launched.
+	if err := a.f.Store.Update(func(b *board.Board) error {
+		b.Agents["q"] = &board.Agent{Name: "q", Profile: "cat", Dir: a.f.Home,
+			Status: string(status.Queued), Created: time.Now(), StatusSince: time.Now()}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmdWatch(a.f, []string{"--once"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := a.f.Store.Load().Agents["q"].Status; got != string(status.Queued) {
+		t.Fatalf("--once drained the queue: agent q is %q", got)
+	}
+}
+
+// A rebuilt binary that does not answer `watch --probe` with ok is never
+// exec'd into: the watcher keeps its old code.
+func TestReexecWatcherProbes(t *testing.T) {
+	dir := t.TempDir()
+	bad := filepath.Join(dir, "lattice")
+	os.WriteFile(bad, []byte("#!/bin/sh\necho nope\n"), 0o755)
+	if err := reexecWatcher(bad); err == nil || !strings.Contains(err.Error(), "probe") {
+		t.Fatalf("bad probe: %v", err)
+	}
+	if err := reexecWatcher(filepath.Join(dir, "missing")); err == nil {
+		t.Fatal("missing binary exec'd")
+	}
+	f := hookTestLattice(t)
+	out := captureOut(t, func() error { return cmdWatch(f, []string{"--probe"}) })
+	if strings.TrimSpace(out) != "ok" {
+		t.Fatalf("--probe printed %q", out)
+	}
+}
+
+// After a re-exec the new image starts with its own pid's fresh heartbeat on
+// disk. It must take over, not exit as if another watcher ran.
+func TestCmdWatchAfterReexecOwnBeat(t *testing.T) {
+	f := hookTestLattice(t)
+	now := time.Now()
+	if err := watch.WriteBeat(f.Home, watch.Beat{PID: os.Getpid(), Started: now, At: now, OK: now}); err != nil {
+		t.Fatal(err)
+	}
+	// No lattice session on the test socket, so the watcher stops at its first
+	// lifecycle check; what matters is that it got that far.
+	out := captureOut(t, func() error { return cmdWatch(f, []string{"--tick", "10ms"}) })
+	if strings.Contains(out, "already running") {
+		t.Fatalf("re-exec'd watcher saw itself as another watcher: %q", out)
+	}
+	if b, err := os.ReadFile(filepath.Join(f.Home, "watch.lock")); err != nil || strings.TrimSpace(string(b)) != fmt.Sprint(os.Getpid()) {
+		t.Fatalf("watcher never claimed watch.lock: %q %v", b, err)
+	}
+}
+
+// A Stop/agentStop of an agent that owes a report is blocked once per
+// prompt, in the shape both tools read, and under --no-status too.
+func TestCmdHookStopBlock(t *testing.T) {
+	f := hookTestLattice(t)
+	var out strings.Builder
+	old := hookOut
+	hookOut = &out
+	t.Cleanup(func() { hookOut = old })
+	put := func(a *board.Agent) {
+		f.Store.Update(func(b *board.Board) error { b.Agents[a.Name] = a; return nil })
+	}
+	stop := func(event, payload string, args ...string) string {
+		out.Reset()
+		withStdin(t, payload, func() {
+			if err := cmdHook(f, append([]string{event}, args...)); err != nil {
+				t.Fatal(err)
+			}
+		})
+		return out.String()
+	}
+	const block = `{"decision":"block","reason":"Call lattice_report (done, blocked or question) before stopping."}` + "\n"
+	dir := status.StateDir(f.Home)
+
+	put(&board.Agent{Name: "claude1", PromptAt: time.Now().Add(-time.Minute)})
+	if got := stop("Stop", `{"stop_hook_active":false}`, "--agent", "claude1"); got != block {
+		t.Fatalf("Claude Stop: %q", got)
+	}
+	if _, ok := status.ReadState(dir, "claude1"); ok {
+		t.Error("a blocked stop recorded idle")
+	}
+	if got := stop("Stop", `{"stop_hook_active":true}`, "--agent", "claude1"); got != "" {
+		t.Errorf("second Stop blocked: %q", got)
+	}
+	if s, ok := status.ReadState(dir, "claude1"); !ok || s.Status != status.Idle {
+		t.Errorf("allowed stop: %+v %v", s, ok)
+	}
+
+	// Copilot under the acp driver: --no-status, no stop_hook_active on the
+	// retry, so lattice's own marker lets the second stop through.
+	put(&board.Agent{Name: "cop1", Card: &board.Card{Goal: "g"}, PromptAt: time.Now().Add(-time.Minute), Driver: board.DriverACP})
+	if got := stop("agentStop", `{"stopReason":"end_turn"}`, "--agent", "cop1", "--no-status"); got != block {
+		t.Fatalf("Copilot agentStop: %q", got)
+	}
+	if got := stop("agentStop", `{"stopReason":"end_turn"}`, "--agent", "cop1", "--no-status"); got != "" {
+		t.Errorf("Copilot blocked twice: %q", got)
+	}
+	// A new prompt re-arms it; a done report since then lets it stop.
+	put(&board.Agent{Name: "cop1", PromptAt: time.Now().Add(time.Second)})
+	if got := stop("agentStop", `{}`, "--agent", "cop1"); got != block {
+		t.Errorf("new prompt not re-armed: %q", got)
+	}
+	put(&board.Agent{Name: "cop2", PromptAt: time.Now().Add(-time.Minute), Report: &board.Report{State: "done", At: time.Now()}})
+	if got := stop("agentStop", `{}`, "--agent", "cop2"); got != "" {
+		t.Errorf("reported agent blocked: %q", got)
+	}
+
+	// Never: a subagent's stop, the user's agent, an agent not on the board,
+	// or a marker lattice can't read.
+	put(&board.Agent{Name: "c3", PromptAt: time.Now().Add(-time.Minute)})
+	if got := stop("Stop", `{"agent_id":"s1"}`, "--agent", "c3"); got != "" {
+		t.Errorf("subagent stop blocked: %q", got)
+	}
+	put(&board.Agent{Name: "c4", PromptAt: time.Now().Add(-time.Minute), Interactive: true})
+	if got := stop("Stop", `{}`, "--agent", "c4"); got != "" {
+		t.Errorf("interactive blocked: %q", got)
+	}
+	if got := stop("Stop", `{}`, "--agent", "ghost"); got != "" {
+		t.Errorf("unknown agent blocked: %q", got)
+	}
+	os.MkdirAll(filepath.Join(status.StopBlockDir(f.Home), "c3"), 0o755)
+	if got := stop("Stop", `{}`, "--agent", "c3"); got != "" {
+		t.Errorf("unreadable marker blocked: %q", got)
+	}
+}

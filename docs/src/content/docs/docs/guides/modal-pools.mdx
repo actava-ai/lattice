@@ -1,0 +1,68 @@
+---
+title: "Modal pools"
+description: "Add a Modal pool for campaigns, give agents GPUs and check a pool before a campaign runs."
+---
+
+import Placement from "../../../../components/docs/Placement.astro";
+
+A campaign's pool is a `[pools.<name>]` section in `~/.config/lattice/config.toml` (`$LATTICE_CONFIG` moves it). Every key has a default, listed in `examples/config.toml.example` in the repository. To run a pool on Daytona or E2B instead, see [Daytona pools](/docs/guides/daytona-pools/) or [E2B pools](/docs/guides/e2b-pools/).
+
+<Placement />
+
+## Add a pool
+
+1. Install and sign in the Modal CLI: `pip install modal && modal setup`.
+2. Sign in your own Claude account for campaign units: `lattice accounts add me` ([Accounts](/docs/guides/accounts/)).
+3. Add a pool:
+
+   ```toml
+   [pools.science]
+   profile = "claude"
+   max = "100"                     # sandboxes at once: your Modal workspace's container limit
+   # local_agents = "off"          # keep this pool's work off this machine
+   # secrets = ["github"]          # Modal Secrets for what is not a Claude login, such as a git token
+   ```
+
+4. Check that the Linux build is where campaigns find it, `~/.lattice/pools`. A release install already put it there. A source build runs `make pool-binary`, again after every rebuild.
+
+`lattice doctor` then shows a line for the pool. A unit also runs on this machine by default, when it has memory to spare; `local_agents = "off"` on the pool, or `local = "off"` in a campaign, keeps work on Modal. A campaign always needs a pool, even when all its units fit on your machine: the pool's volume is the campaign's shared workspace.
+
+## GPU pools
+
+To give each agent a GPU, add a pool whose worker pods have one. Each pod then runs one agent per GPU, and none of the campaign's units run on this machine:
+
+```toml
+[pools.gpu]
+profile = "claude"
+worker_gpu = "H100"             # or "A100-80GB", or "H100:2" for two agents per pod
+max = "9"                       # a campaign on it starts at most max - 1 = 8 worker pods: 8 GPUs
+setup = [                       # replaces the default image lines, so it lists Python and Claude Code as well as vLLM
+  "RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pip && rm -rf /var/lib/apt/lists/*",
+  "RUN pip3 install --no-cache-dir --break-system-packages vllm",
+  "RUN npm install -g @anthropic-ai/claude-code && npm cache clean --force",
+]
+```
+
+A campaign starts at most `pods` worker pods (the campaign file's `pods`, else the pool's `max` less one for the hub): 8 GPUs here with `H100`, 16 with `H100:2`. Each campaign and each `lattice pool spawn` counts on its own, and all of them share your Modal workspace's concurrent-GPU limit, which Modal's Resource limits page shows. Units past `pods` wait for a free pod. A GPU sandbox costs while its agent thinks as well as while it computes, and an idle pod stops after 30 s.
+
+## Check a pool before a campaign
+
+A unit that needs more than the image's defaults (a module, a data path, a GPU) fails only once it runs, and every unit of the round fails with it. Check the pool first:
+
+```sh
+lattice pool check science --import vllm --import my_kit --path /lattice/data --write /lattice/data
+```
+
+It starts one worker sandbox from the pool's image, with its GPU on a GPU pool, and checks that `/lattice` is writable, that the user your units run as (`agent`) can write where units keep their work under it, that Lattice runs there, that `nvidia-smi` works (GPU pools), that each module imports in the agent user's `python3`, that each `--path` exists and that the agent user can create a file in each `--write` directory. `--path` only looks: a directory that root made, in the image or with `lattice pool put`, exists and still refuses your units, so name the directories they write to with `--write`. Each check prints a ✓ or a ✗ with what to fix; the sandbox stops when the checks end, and any ✗ exits 1. To run the same check every time, put it in the campaign file:
+
+```toml
+[campaign]
+pool = "science"
+preflight = { imports = ["vllm", "my_kit"], paths = ["/lattice/data"], writes = ["/lattice/data"] }
+```
+
+`lattice campaign run` then checks before any unit starts and refuses to start on a ✗. Whoever started the campaign (the grid's Claude, or your admiral) gets a report that it did not start, with each ✗ and its fix, so a campaign started in the background does not fail unseen. Nothing is kept of a refused campaign: start it again under the same name once the pool is fixed.
+
+## Permissions
+
+Every unit runs with `--permission-mode bypassPermissions`. In a sandbox that is contained; on this machine a unit can touch anything you can, which is why `local = "off"` exists.

@@ -1,0 +1,34 @@
+pack_id: compoundscreen-tahoe2025
+pack_version: 0.1.0
+description: >
+  Single-cell drug-perturbation screen across ~50 cancer cell lines (Tahoe-100M, Tahoe Therapeutics, CC0;
+  bioRxiv 10.1101/2025.02.20.639398). Milestone B(b) generality pack: a non-genetic perturbation with
+  unit = blinded compound (60 compounds with annotated mechanisms; the code -> drug key stays orchestrator-side),
+  run with no engine changes.
+unit_kind: compound
+unit_field: gene_target            # the engine's unit column; here it holds the blinded compound code
+control_unit_prefixes: []
+views:
+  # Source prepared by prepare/prepare_modal.py on the data Volume (drug names never reach the Volume).
+  full:
+    source: file:///vol/data/sources/tahoe100m/tahoe_subset.parquet
+    mount_name: screen_de.parquet
+required_view_columns: [names, gene_target, group_name, cell_line, concentration_uM, logfoldchanges, lfc_se,
+                        scores, pvals, pvals_adj, base_mean, n_pert_matched, n_ctrl_matched]
+contracts:
+  unit:
+    task: prompts/unit_task.md      # reference unit prompt with the dataset context and steps 1-3 rewritten for
+    placeholders: {unit: "{gene_target}", data_path: "{parquet_path}"}   # blinded compounds
+taxonomy: taxonomy.yaml
+leakage: leakage.yaml
+skills:
+  - ncbi-entrez-skill
+  - ncbi-pmc-skill
+  - uniprot-skill
+  - string-skill
+  - reactome-skill
+  - quickgo-skill
+  - opentargets-skill
+  - ensembl-skill
+  - human-protein-atlas-skill
+python_requirements: [pandas, pyarrow, duckdb, numpy, scipy, requests]

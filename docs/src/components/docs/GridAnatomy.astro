@@ -1,0 +1,69 @@
+---
+// The grid's parts, as a schematic rather than a screenshot: your Claude on
+// the left, the dashboard on the right with a campaign open. Numbers point
+// at the parts the list under the drawing names.
+import Figure from "./Figure.astro";
+const parts = [
+  "Your own Claude Code. Ask it for agents or a campaign.",
+  "The campaign's header: progress, spend and when it should end.",
+  "Your accounts: how many are ok, and by name any that is slowed, resting or near its limit.",
+  "The strip: units waiting on you, then units at work.",
+  "The map: a cell per unit, every unit where it is in the file.",
+  "Findings, one line per unit, flagged ones marked.",
+];
+let seed = 3;
+const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296), seed / 4294967296);
+const cells = Array.from({ length: 96 }, (_, k) => {
+  const r = rnd();
+  return { x: 352 + (k % 24) * 15, y: 196 + Math.floor(k / 24) * 15, s: k < 52 ? (r < 0.06 ? "failed" : "done") : k < 64 ? "working" : "queued" };
+});
+const mark = (n: number, x: number, y: number) => ({ n, x, y });
+const marks = [mark(1, 26, 26), mark(2, 344, 26), mark(3, 344, 82), mark(4, 344, 116), mark(5, 344, 186), mark(6, 344, 270)];
+---
+
+<Figure>
+  <svg class="lf-svg" viewBox="0 0 740 330" role="img" aria-label="A schematic of the grid: your Claude Code on the left; on the right the dashboard with a campaign's header, an accounts line, a strip of units at work, a map with a cell per unit and the findings">
+    <g class="lf-box"><rect x="4" y="4" width="732" height="322" rx="10" /></g>
+    <path class="lf-line" d="M330 4V326" />
+    <g class="lf-ink">
+      <rect x="40" y="52" width="220" height="7" rx="3.5" />
+      <rect x="40" y="70" width="180" height="7" rx="3.5" />
+      <rect x="40" y="100" width="240" height="7" rx="3.5" class="soft" />
+      <rect x="40" y="118" width="200" height="7" rx="3.5" class="soft" />
+      <rect x="40" y="136" width="150" height="7" rx="3.5" class="soft" />
+      <rect x="40" y="166" width="230" height="7" rx="3.5" />
+      <rect x="40" y="184" width="120" height="7" rx="3.5" class="soft" />
+    </g>
+    <g class="lf-box quiet"><rect x="24" y="282" width="282" height="30" rx="6" /></g>
+    <text class="lf-sub" x="38" y="301">Run a campaign on the science pool…</text>
+
+    <text class="lf-mono" x="368" y="32">survey-1</text>
+    <rect class="lf-track" x="452" y="23" width="200" height="10" rx="5" />
+    <rect class="lf-fill" x="452" y="23" width="110" height="10" rx="5" />
+    <text class="lf-sub" x="662" y="32">52 of 96</text>
+    <text class="lf-sub" x="368" y="52">$41.20 of $150, ends about 16:20</text>
+    {["personal slowed", "2 ok"].map((a, i) => (
+      <g><g class="lf-box quiet"><rect x={368 + i * 122} y="72" width="114" height="20" rx="10" /></g><text class="lf-sub" x={425 + i * 122} y="86" text-anchor="middle">{a}</text></g>
+    ))}
+    {[0, 1, 2, 3].map((i) => (
+      <g class={i === 0 ? "lf-box lattice" : "lf-box"}><rect x={368 + i * 88} y="104" width="80" height="62" rx="6" /></g>
+    ))}
+    <g class="lf-ink">
+      {[0, 1, 2, 3].map((i) => (
+        <g><rect x={376 + i * 88} y="116" width="52" height="5" rx="2.5" /><rect x={376 + i * 88} y="128" width="40" height="5" rx="2.5" class="soft" /><rect x={376 + i * 88} y="140" width="60" height="5" rx="2.5" class="soft" /></g>
+      ))}
+    </g>
+    {cells.map((c) => <rect class={`lf-cell ${c.s}`} x={c.x} y={c.y} width="11" height="11" rx="2" />)}
+    <g class="lf-ink">
+      {[0, 1, 2].map((i) => (
+        <g><circle cx="372" cy={270 + i * 18} r="3" class={i === 0 ? "flag" : "soft"} /><rect x="382" y={267 + i * 18} width={[210, 170, 190][i]} height="6" rx="3" class={i === 0 ? "" : "soft"} /></g>
+      ))}
+    </g>
+    {marks.map((m) => (
+      <g class="lf-marker"><circle cx={m.x} cy={m.y} r="9" /><text x={m.x} y={m.y + 4} text-anchor="middle">{m.n}</text></g>
+    ))}
+  </svg>
+  <ol class="lf-legend">
+    {parts.map((p) => <li>{p}</li>)}
+  </ol>
+</Figure>

@@ -1,0 +1,10 @@
+source_published: "2025-02-20"     # bioRxiv 10.1101/2025.02.20.639398; HF tahoebio/Tahoe-100M (CC0)
+source_description: Tahoe-100M - a giga-scale single-cell perturbation atlas for context-dependent gene function and cellular modeling
+# The compound identities are the evaluation target, so the dataset's own resources are denied: they map
+# responses to named drugs.
+deny_patterns:
+  - "2025.02.20.639398"
+  - "Tahoe-100M"
+  - "tahoebio"
+  - "Tahoe-x1"
+  - "huggingface.co/datasets/tahoebio"

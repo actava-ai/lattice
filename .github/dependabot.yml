@@ -1,0 +1,11 @@
+# Go modules get Dependabot security updates only (a repository setting): version
+# bumps of the pre-1.0 Charm libraries break the build and need a person.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

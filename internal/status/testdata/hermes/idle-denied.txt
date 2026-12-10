@@ -1,0 +1,40 @@
+Welcome to Hermes Agent! Type your message or /help for commands.
+✦ Tip: HERMES_CRON_MAX_PARALLEL (default 4) caps how many cron jobs run per tick so bursts don't saturate your keys.
+
+
+────────────────────────────────────────
+● Use your terminal tool to run exactly: sleep 20 && echo finished. Then reply with the single word done.
+Initializing agent...
+────────────────────────────────────────
+
+  ┊ 💻 preparing terminal…
+  ┊ 💻 $         sleep 20 + 1 command  20.5s
+
+╭─ ⚕ Hermes ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+    done
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+────────────────────────────────────────
+● Use your terminal tool to run exactly: rm -rf junk
+────────────────────────────────────────
+
+  ┊ 💻 preparing terminal…
+
+⚠ Approval: rm -rf junk → denied
+  ┊ 💻 $         rm -rf junk  12.3s [BLOCKED: User denied this command. The user h...]
+
+╭─ ⚕ Hermes ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+    The command to remove the directory 'junk' was blocked because it is a destructive action that requires your
+    explicit consent. Please confirm if you want me to remove the 'junk' directory, or provide further instructions.
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ⚕ gpt-4.1-mini │ 16.1K/1M │ [░░░░░░░░░░] 2% │ 55s │ ⏲ 15s │ ✓ 0s 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯                                                                                                                       
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                                        
+
+
+
+
+
+

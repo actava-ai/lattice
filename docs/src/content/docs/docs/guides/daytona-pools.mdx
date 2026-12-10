@@ -1,0 +1,53 @@
+---
+title: "Daytona pools"
+description: "Run campaigns on your own Daytona account: a key, a pool, and what differs from Modal."
+---
+
+A pool can run its sandboxes on Daytona instead of Modal. It is the same `[pools.<name>]` section in `~/.config/lattice/config.toml` with `provider = "daytona"`; campaigns, the grid and `lattice doctor` work as they do on Modal, except for the differences below. A new Daytona account runs 100 sandboxes at once on the Starter plan.
+
+## Add a pool
+
+1. Make an API key at `app.daytona.com/dashboard/keys` with sandbox, volume, image and limits permissions: `read:sandboxes`, `write:sandboxes`, `delete:sandboxes`, `read:volumes`, `write:volumes`, `read:images`, `write:images`, `delete:images` (to rebuild an image whose build failed) and `read:limits`. On that page choose **Create API Key**, then **Restricted**, and turn on Write and Delete for Sandboxes and Images, Write for Volumes and Read for Limits (Write includes Read); leave **Also allow this key on Daytona v0** off. Keys from Daytona's older platform (`app.daytona.io`, including the key its onboarding page makes) do not work.
+2. Run `lattice setup campaigns` and choose **Daytona**. Paste the key when it asks: it shows as dots, and once answered only its last four characters stay on screen. Lattice checks it with Daytona and only then keeps it in `~/.lattice/daytona/key`, readable by you alone. Setup then asks the pool's name and how many sandboxes run at once, and writes the pool. If `DAYTONA_API_KEY` is set, Lattice uses it instead of the file and asks for nothing.
+3. Sign in your own Claude account for campaign units: `lattice accounts add me` ([Accounts](/docs/guides/accounts/)).
+4. Check that the Linux build is where campaigns find it, `~/.lattice/pools`. A release install already put it there. A source build runs `make pool-binary`, again after every rebuild.
+
+The pool setup writes, or one you write yourself:
+
+```toml
+[pools.science]
+provider = "daytona"
+profile = "claude"
+max = "100"                     # sandboxes at once, the hub one of them: at most your organization's limit
+# volume = "lattice-shared"     # the shared volume, made when missing
+# secrets = ["github"]          # Daytona project secrets, by name; the key then needs read:secrets too
+# region = "us"                 # a Daytona region
+```
+
+`lattice doctor` then shows the pool with its provider and where the key comes from (`DAYTONA_API_KEY` or the file). Lattice never prints the key.
+
+## What differs from Modal
+
+| What | On Daytona |
+|---|---|
+| GPUs | None: `gpu` and `worker_gpu` are refused, because a GPU sandbox cannot attach a volume on Daytona |
+| `cpu`, `worker_cpu` | Cores, as on Modal; Daytona sizes a sandbox in steps of half a core, so a value between steps is rounded up |
+| `max` | Sandboxes at once, the hub one of them, as on Modal; lowered to the organization's limit, with a line saying so; sizes and `timeout` are lowered to its maxima too |
+| A sandbox whose pod ends | Deleted at once, even when its pod crashed. If Daytona will not give the pod a token to delete its own sandbox, the sandbox runs until its `timeout` or `lattice pool down` |
+| A unit's folder | Local to its sandbox, and copied to the shared volume within a few seconds of a file changing; a unit counts as done only once its files are there |
+| `lattice pool attach` | Works, as on Modal |
+
+The shared volume is a Daytona bucket volume. A file written to it shows in the other sandboxes without a reload, but the volume cannot rename, append or change modes, so Lattice writes whole files there and keeps each unit's folder local.
+
+## When the key fails
+
+`lattice setup campaigns` says why a key failed and offers to paste another or skip:
+
+| It says | Fix |
+|---|---|
+| Daytona refused the key | Make a new key at `app.daytona.com/dashboard/keys`; an older platform's key gets the same answer |
+| The key cannot create sandboxes | Make a key with the permissions listed under [Add a pool](#add-a-pool); the message lists what is missing |
+| `DAYTONA_API_KEY` is set and is used over a pasted key | Fix or unset the variable, then run setup again |
+| Could not reach Daytona | Check the network; nothing was saved, and `Enter` tries the same key again |
+
+Units run with `--permission-mode bypassPermissions` here as on Modal: see [Modal pools](/docs/guides/modal-pools/#permissions).

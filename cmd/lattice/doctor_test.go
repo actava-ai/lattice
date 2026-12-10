@@ -1,0 +1,265 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/actava-ai/lattice/internal/companion"
+	"github.com/actava-ai/lattice/internal/graph"
+	"github.com/actava-ai/lattice/internal/lattice"
+	"github.com/actava-ai/lattice/internal/prefs"
+	"github.com/actava-ai/lattice/internal/watch"
+)
+
+// doctorTestEnv: a clean machine with tmux 3.8, a UTF-8 locale and
+// ~/.local/bin on PATH, where only the commands in found exist.
+func doctorTestEnv(t *testing.T, found ...string) doctorEnv {
+	t.Helper()
+	dir := t.TempDir()
+	t.Setenv("LATTICE_CONFIG", filepath.Join(dir, "config.toml"))
+	vars := map[string]string{"LANG": "en_US.UTF-8", "PATH": "/usr/bin:" + filepath.Join(dir, "u", ".local", "bin") + "/"}
+	return doctorEnv{
+		home: filepath.Join(dir, "lattice"), userHome: filepath.Join(dir, "u"), exe: "/x/lattice",
+		getenv:      func(k string) string { return vars[k] },
+		tmuxVersion: func() (string, error) { return "tmux 3.8", nil },
+		look: func(cmd string) error {
+			for _, f := range found {
+				if f == cmd {
+					return nil
+				}
+			}
+			return errors.New("not found")
+		},
+	}
+}
+
+func levels(cs []doctorCheck) map[string]string {
+	m := map[string]string{}
+	for _, c := range cs {
+		m[c.Name] = c.Level
+	}
+	return m
+}
+
+func write(t *testing.T, path, s string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(s), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDoctorCleanMachine(t *testing.T) {
+	env := doctorTestEnv(t, "claude")
+	cs := doctor(env)
+	want := map[string]string{"tmux": "ok", "locale": "ok", "PATH": "ok", "board": "ok", "watcher": "ok", "config.toml": "ok", "tools.toml": "ok", "profile claude": "ok"}
+	if got := levels(cs); len(got) != len(want) {
+		t.Fatalf("checks = %v, want %v", got, want)
+	} else {
+		for k, v := range want {
+			if got[k] != v {
+				t.Errorf("%s = %q, want %q (%v)", k, got[k], v, cs)
+			}
+		}
+	}
+	var out bytes.Buffer
+	if err := writeDoctor(&out, cs, false); err != nil {
+		t.Fatalf("exit = %v on no fail", err)
+	}
+	if !strings.Contains(out.String(), "tmux 3.8 (lattice needs 3.3 or newer)") || !strings.Contains(out.String(), "All 8 checks passed") {
+		t.Errorf("output:\n%s", out.String())
+	}
+}
+
+// The grid's Claude missing is a fail; a user profile's command is a warn.
+// Built-in profiles the user never defined (agy, vibe) are not checked.
+func TestDoctorProfiles(t *testing.T) {
+	env := doctorTestEnv(t, "copilot")
+	write(t, filepath.Join(env.home, "tools.toml"), "[mytool]\ncommand = \"mytool-cli\"\n")
+	write(t, os.Getenv("LATTICE_CONFIG"), "[profile.claude]\nmode = \"auto\"\n[profile.typo]\nmode = \"auto\"\n")
+	got := levels(doctor(env))
+	for k, v := range map[string]string{"profile claude": "fail", "profile mytool": "warn", "profile typo": "warn"} {
+		if got[k] != v {
+			t.Errorf("%s = %q, want %q (%v)", k, got[k], v, got)
+		}
+	}
+	if _, ok := got["profile agy"]; ok {
+		t.Errorf("checked a built-in profile the user never defined: %v", got)
+	}
+	if err := writeDoctor(&bytes.Buffer{}, doctor(env), true); !errors.Is(err, exitCode(1)) {
+		t.Errorf("exit = %v, want exit 1", err)
+	}
+}
+
+func TestDoctorBrokenConfigFiles(t *testing.T) {
+	env := doctorTestEnv(t, "copilot")
+	write(t, os.Getenv("LATTICE_CONFIG"), "[defaults\n")
+	write(t, filepath.Join(env.home, "tools.toml"), "[x\n")
+	write(t, filepath.Join(env.home, "board.json"), "{nope")
+	got := levels(doctor(env))
+	if got["config.toml"] != "fail" || got["tools.toml"] != "fail" || got["profiles"] != "warn" || got["board"] != "fail" {
+		t.Errorf("broken files: %v", got)
+	}
+}
+
+func TestDoctorEnvironmentWarnings(t *testing.T) {
+	env := doctorTestEnv(t, "copilot")
+	env.getenv = func(k string) string {
+		return map[string]string{"LANG": "en_US.UTF-8", "LC_ALL": "C", "PATH": "/usr/bin"}[k]
+	}
+	got := levels(doctor(env))
+	if got["locale"] != "warn" || got["PATH"] != "warn" {
+		t.Errorf("LC_ALL=C and no ~/.local/bin: %v", got)
+	}
+}
+
+func TestCheckTmux(t *testing.T) {
+	for v, want := range map[string]string{
+		"tmux 3.8": "ok", "tmux 3.3a": "ok", "tmux next-3.6": "ok", "tmux 4.0": "ok",
+		"tmux 3.2a": "fail", "tmux 2.9": "fail", "tmux master": "warn", "tmux openbsd-6.9": "warn", "": "fail",
+	} {
+		if got := checkTmux(func() (string, error) { return v, nil }).Level; got != want {
+			t.Errorf("%q = %s, want %s", v, got, want)
+		}
+	}
+	// Only macOS has one install command to offer (Homebrew's); elsewhere
+	// the detail says what to install and the fix is left empty.
+	got := checkTmux(func() (string, error) { return "", errors.New("no tmux") })
+	if got.Level != "fail" || got.Fix != tmuxFix("install") || !strings.Contains(got.Detail, "install tmux") {
+		t.Errorf("no tmux = %+v", got)
+	}
+}
+
+// A watcher that left a heartbeat but stopped refreshing is a warning.
+func TestDoctorStaleWatcher(t *testing.T) {
+	home := t.TempDir()
+	now := time.Now()
+	if err := watch.WriteBeat(home, watch.Beat{PID: os.Getpid(), Started: now.Add(-time.Hour), At: now, OK: now.Add(-time.Minute)}); err != nil {
+		t.Fatal(err)
+	}
+	if c := checkWatcher(home, now); c.Level != levelWarn {
+		t.Errorf("stale refresh: %+v", c)
+	}
+	watch.WriteBeat(home, watch.Beat{PID: os.Getpid(), Started: now.Add(-time.Hour), At: now, OK: now})
+	if c := checkWatcher(home, now); c.Level != levelOK {
+		t.Errorf("live watcher: %+v", c)
+	}
+}
+
+func TestCheckOrphans(t *testing.T) {
+	c := checkOrphans(func() ([]lattice.Orphan, error) { return nil, nil })
+	if c.Level != levelOK {
+		t.Errorf("no orphans: %+v", c)
+	}
+	c = checkOrphans(func() ([]lattice.Orphan, error) {
+		return []lattice.Orphan{{Agent: "a1", PID: 42, Comm: "node", Mem: 2 << 30}}, nil
+	})
+	if c.Level != levelWarn || !strings.Contains(c.Detail, "a1 pid 42 (node") || c.Fix != "kill 42" {
+		t.Errorf("one orphan: %+v", c)
+	}
+	c = checkOrphans(func() ([]lattice.Orphan, error) {
+		return []lattice.Orphan{{Agent: "deck", PID: 7, Comm: "soffice.bin", Mem: 2 << 30, Spared: true, Docs: []string{"/w/a.pptx", "/w/b.odp"}}}, nil
+	})
+	if !strings.Contains(c.Detail, "documents open: /w/a.pptx, /w/b.odp") || c.Fix != "" ||
+		!strings.Contains(c.Detail, "close the documents first") {
+		t.Errorf("LibreOffice orphan: %+v", c)
+	}
+}
+
+func TestCheckCompanions(t *testing.T) {
+	spec := companion.Spec{Name: "cass", Feature: "session search", Hint: "install cass"}
+	cs := checkCompanions([]companion.Status{
+		{Spec: spec, Path: "/bin/cass", Source: "PATH", Version: "0.11.0"},
+		{Spec: spec, Path: "/opt/cass", Source: "$LATTICE_CASS"},
+		{Spec: spec, Source: "config", Err: &companion.Error{Spec: spec, Err: companion.ErrOff}},
+		{Spec: spec, Err: &companion.Error{Spec: spec, Err: companion.ErrMissing}},
+	})
+	want := []doctorCheck{
+		{Name: "optional: cass", Level: levelOK, Detail: "/bin/cass 0.11.0"},
+		{Name: "optional: cass", Level: levelOK, Detail: "/opt/cass (from $LATTICE_CASS)"},
+		{Name: "optional: cass", Level: levelInfo, Detail: "off by config: session search is off"},
+		{Name: "optional: cass", Level: levelInfo, Detail: "cass is not installed: session search is off; install cass"},
+	}
+	if !reflect.DeepEqual(cs, want) {
+		t.Errorf("got %+v\nwant %+v", cs, want)
+	}
+	var buf bytes.Buffer
+	if err := writeDoctor(&buf, cs, false); err != nil {
+		t.Errorf("an optional tool must never fail doctor: %v", err)
+	}
+}
+
+func TestCheckGraphs(t *testing.T) {
+	now := time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)
+	if _, ok := checkGraphs(nil, nil, "/home/u", now); ok {
+		t.Error("no graphs should add no check")
+	}
+	st := []graph.Stamp{{Root: "/home/u/git/x", BuiltAt: now.Add(-3 * time.Hour)}}
+	for _, c := range []struct {
+		reads map[string]int
+		want  string
+	}{
+		{nil, "~/git/x 3h0m0s old; 0 reads in 7 days"},
+		{map[string]int{"touching": 3, "recall": 1}, "~/git/x 3h0m0s old; 4 reads in 7 days (recall 1, touching 3)"},
+	} {
+		got, ok := checkGraphs(st, c.reads, "/home/u", now)
+		if want := (doctorCheck{Name: "code graphs", Level: levelInfo, Detail: c.want}); !ok || got != want {
+			t.Errorf("got %+v, want %+v", got, want)
+		}
+	}
+	env := doctorTestEnv(t, "copilot")
+	write(t, filepath.Join(env.home, "graphs", "k", "lattice-graph.json"), `{"root":"/r","built_at":"2026-01-02T03:04:05Z","schema_version":1}`)
+	if got := levels(doctor(env))["code graphs"]; got != levelInfo {
+		t.Errorf("doctor code graphs = %q", got)
+	}
+}
+
+// Doctor checks the summary CLI the config names, not copilot: with
+// [summary] command = "claude" and claude on PATH, the summary line is ok.
+func TestDoctorSummaryUsesConfiguredCommand(t *testing.T) {
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "bin")
+	write(t, filepath.Join(bin, "claude"), "#!/bin/sh\nexit 0\n")
+	if err := os.Chmod(filepath.Join(bin, "claude"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	for _, tc := range []struct {
+		name, config string
+		ok           bool
+	}{
+		{"configured claude", "[summary]\ncommand = \"claude\"\n", true},
+		{"default copilot", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := filepath.Join(dir, tc.name+".toml")
+			write(t, cfg, tc.config)
+			t.Setenv("LATTICE_CONFIG", cfg)
+			pr, err := prefs.Load()
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, c := range checkCompanions(companionStatuses(pr)) {
+				if c.Name != "optional: summary" {
+					continue
+				}
+				if got := c.Level == levelOK; got != tc.ok {
+					t.Errorf("summary line = %+v, want ok %v", c, tc.ok)
+				}
+				if tc.ok && c.Detail != filepath.Join(bin, "claude") {
+					t.Errorf("summary path = %q, want the fake claude", c.Detail)
+				}
+				return
+			}
+			t.Fatal("no summary line")
+		})
+	}
+}

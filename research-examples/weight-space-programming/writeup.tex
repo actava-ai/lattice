@@ -1,0 +1,1080 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{newpxtext,newpxmath}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage[section]{placeins}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric}
+\usepgfplotslibrary{groupplots}
+
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{14pt plus 2pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=3pt}
+
+% ---------- colours for outcomes ----------
+\definecolor{cbest}{HTML}{1B7837}
+\definecolor{cup}{HTML}{A6DBA0}
+\definecolor{ctie}{HTML}{E0E0E0}
+\definecolor{cdown}{HTML}{F4A582}
+\definecolor{cnone}{HTML}{FFFFFF}
+\definecolor{cbase}{HTML}{4D4D4D}
+\definecolor{cg3}{HTML}{2166AC}
+\definecolor{cg4}{HTML}{B2182B}
+\definecolor{cg2}{HTML}{8C6BB1}
+
+\newtcolorbox{takeaway}{colback=blue!3,colframe=blue!40!black,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small}
+
+\title{\textbf{Weight-Space Programming with \texttt{lattice}}}
+\author{ACTAVA}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=2 by 1, horizontal sep=2.2cm},
+  height=5.0cm,
+  tick label style={font=\scriptsize}, label style={font=\small}, title style={font=\small\bfseries},
+]
+\nextgroupplot[
+  width=0.45\linewidth,
+  title={(a) MinAtar Seaquest policy},
+  xmin=-0.3, xmax=2.3, xtick={0,1,2}, xticklabels={released, gen.\ 1, gen.\ 2},
+  ymin=40, ymax=150, ylabel={score per episode},
+  grid=major, grid style={black!8}, clip=false,
+]
+\addplot[black!55, thick, dashed, domain=-0.3:2.3, samples=2] {88.9};
+\node[font=\scriptsize, text=black!65, anchor=south west] at (axis cs:-0.28,89.5) {PPO, 500M steps};
+\addplot[cbest, very thick, mark=*, mark size=2.6pt] coordinates {(0,66.1) (1,94.1) (2,136.8)};
+\node[font=\scriptsize, anchor=north, text=cbest] at (axis cs:0,64) {66.1};
+\node[font=\scriptsize, anchor=north west, text=cbest] at (axis cs:1.03,93) {94.1};
+\node[font=\scriptsize, anchor=east, text=cbest] at (axis cs:1.93,138) {\textbf{136.8}};
+\nextgroupplot[
+  width=0.45\linewidth,
+  title={(b) Qwen3-1.7B on AIME 2024--26},
+  xbar, bar width=7pt,
+  xmin=0, xmax=15, xlabel={avg@8 gain over base (points)},
+  ymin=-0.6, ymax=4.6, ytick={0,...,4}, y dir=reverse,
+  yticklabels={{pilot g1-005},{pilot g2-004},{wsp2 g3-010},{wsp2 g4-003},{wsp2 g3-004}},
+  xmajorgrids, grid style={black!8}, clip=false,
+]
+\addplot[fill=cg3!65, draw=cg3, error bars/.cd, x dir=both, x explicit, error bar style={black!70, thick}]
+  coordinates {(5.1,0) +- (3.9,0) (7.9,1) +- (3.7,0) (4.7,2) +- (3.9,0) (6.4,3) +- (3.7,0) (5.1,4) +- (2.7,0)};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:9.2,0) {\textbf{+5.1}};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:11.8,1) {\textbf{+7.9}};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:8.8,2) {\textbf{+4.7}};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:10.3,3) {\textbf{+6.4}};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:8.0,4) {\textbf{+5.1}};
+\end{groupplot}
+\end{tikzpicture}
+\captionof{figure}{Weight-space programming works on both networks it was tried on, with no optimiser and no gradient. (a) Four hand-wired fixes, stacked across agents, double the score of the best released Seaquest network and pass the best published PPO run. (b) All five language-model checkpoints beat the unchanged model on the held-out AIME 2024--2026 tests (90 problems $\times$ 8 samples); whiskers are 95\% intervals from per-problem paired differences.}
+\label{fig:teaser}
+\end{center}
+\vspace{2pt}
+
+\begin{abstract}
+\noindent
+Can a team of coding agents improve a neural network by \emph{reading and writing its weights directly}, without gradients, optimisers or training?
+We ran this question as one program of three campaigns on \texttt{lattice}, which orchestrates many Claude agents on Modal GPUs, with a shared claim board, a fixed scorer and review agents that write the next round's research briefs.
+In total, 134 agents explored about 90 directions on two very different networks:
+\begin{itemize}
+  \item a 20,486-parameter policy network for MinAtar \emph{Seaquest};
+  \item the 1.7-billion-parameter language model Qwen3-1.7B, on competition math.
+\end{itemize}
+They found eight edits that improve a network, each written by hand or computed in closed form:
+\begin{itemize}
+  \item \textbf{Seaquest.} Four hand-wired circuit fixes, stacked across agents, raise the policy's score from 66.1 to 136.8. That is $2.1\times$ the network they started from, and $1.5\times$ the best published PPO run at 500M environment steps.
+  \item \textbf{Qwen3-1.7B.} Four weight edits all beat the base model on the held-out AIME 2024--2026 tests: dense and sparse extrapolation along the post-training direction, a closed-form recalibration of every layer-norm gain, and a null-space projection.
+\end{itemize}
+The best single-sample checkpoint raises AIME avg@8 from 0.407 to 0.486 ($+7.9 \pm 1.9$ points). The best coverage checkpoint raises pass@8 from 0.622 to 0.767.
+The whole program cost \$259 of LLM time.
+This report describes what was found and how the agents found it.
+It also covers what failed, and what we learned about running research with many agents at once.
+\end{abstract}
+
+\section{WSP works: the results at a glance}\label{sec:glance}
+
+Weight-space programming improved both networks it was tried on, and both improvements hold on data no agent ever saw (Figure~\ref{fig:teaser}). This section gives the detail behind that figure.
+
+\paragraph{Seaquest: from 66.1 to 136.8.}
+Starting from the best released hand-written network, two generations of agent edits more than doubled its score on the 1000-episode final split (Figure~\ref{fig:sqbars}).
+The result also beats the best published PPO run at 500 million environment steps (88.9) by half again.
+Every point of it comes from literal weight values written by agents.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.82\linewidth, height=6.4cm,
+  xmin=-0.35, xmax=2.55, xtick={0,1,2},
+  xticklabels={released networks, after generation 1, after generation 2},
+  ymin=0, ymax=155,
+  ylabel={mean score per episode},
+  label style={font=\small}, tick label style={font=\scriptsize},
+  grid=major, grid style={black!8},
+  legend style={font=\scriptsize, at={(0.5,-0.14)}, anchor=north, legend columns=2, draw=none, /tikz/every even column/.append style={column sep=10pt}},
+  legend cell align=left,
+  clip=false,
+]
+\addplot[only marks, mark=*, mark size=1.7pt, color=cg3!55, forget plot] coordinates {(0.953,95.64) (1.008,95.17) (0.977,94.405) (1.019,89.45) (1.023,85.815) (0.922,72.33) (0.912,71.35) (1.061,71.075) (1.957,142.695) (1.952,142.695) (2.089,140.865) (1.995,138.515) (2.061,136.85) (1.996,135.98) (2.025,135.98) (1.937,130.47) (2.024,130.47) (2.066,130.47) (2.004,130.47) (2.043,125.02) (2.031,107.11) (1.922,102.33) (2.046,99.105) (2.016,98.21) (1.964,98.21) (1.916,96.99) (2.066,96.785) (1.995,96.785)};
+\addlegendimage{only marks, mark=*, mark size=1.7pt, color=cg3!55}
+\addlegendentry{a candidate (fable lineage), selection split}
+\addplot[only marks, mark=square*, mark size=1.6pt, color=cg2!60] coordinates {(1.039,71.75) (1.068,69.775) (1.039,68.61) (1.076,66.005) (0.981,57.62) (1.054,54.32)};
+\addlegendentry{a candidate (astra lineage), selection split}
+\addplot[only marks, mark=triangle*, mark size=2pt, color=black!35] coordinates {(0.990,47.62) (1.078,41.33) (1.068,34.7) (0.928,29.455) (0.934,18.73) (0.949,4.515)};
+\addlegendentry{a network written from zeros, selection split}
+\addplot[cbest, very thick, mark=*, mark size=2.6pt] coordinates {(0,66.1) (1,94.1) (2,136.8)};
+\addlegendentry{best network, final split (1000 episodes)}
+\addplot[cg2, thick, dashed, mark=square*, mark size=2pt, forget plot] coordinates {(0,52.8)};
+\addplot[black!55, thick, dashed, domain=-0.35:2.55, samples=2, forget plot] {88.9};
+\node[font=\scriptsize, anchor=south west, text=black!65] at (axis cs:-0.32,89.5) {PPO, 500M steps: 88.9};
+\node[font=\scriptsize, anchor=west, text=cbest] at (axis cs:0.06,66.1) {Claude Fable 5.2: 66.1};
+\node[font=\scriptsize, anchor=west, text=cg2] at (axis cs:0.06,52.8) {GPT-6 Astra: 52.8};
+\node[font=\scriptsize, anchor=south, text=cbest] at (axis cs:1,96) {94.1};
+\node[font=\scriptsize, anchor=south east, text=cbest] at (axis cs:1.96,138.5) {\textbf{136.8}};
+\end{axis}
+\end{tikzpicture}
+\caption{Seaquest, generation by generation. The green line is the best network so far on the 1000-episode final split: the released Fable network, the best generation-1 edit, and the best generation-2 stack. Dots are every candidate on the 200-episode selection split, where Fable itself scores 72.3. Generation 2 only edited Fable-lineage networks. The PPO line is the best of three published seeds; the other two score 7.5 and 4.4, and our reproductions score 5.6, 4.5 and 7.4.}
+\label{fig:sqbars}
+\end{figure}
+
+\paragraph{Qwen3-1.7B: better on AIME 2024--2026.}
+We tested the five best language-model checkpoints of the program on AIME 2024, 2025 and 2026, which no agent saw during the search.
+The test used 90 problems with 8 samples each, Qwen3's thinking defaults (T 0.6, top-p 0.95, top-k 20) and a 38,912-token budget.
+Every model ran with the same per-problem seeds and grader, and the base model was scored with the same evaluator.
+All five checkpoints beat the base model (Figure~\ref{fig:aime5}, Table~\ref{tab:aime5}):
+\begin{itemize}
+  \item mean accuracy (avg@8) rises from 0.407 to as much as 0.486, $+7.9 \pm 1.9$ points ($p<0.001$);
+  \item the share of problems solved at least once (pass@8) rises from 0.622 to as much as 0.767, with 13 problems gained and none lost.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=2 by 1, horizontal sep=0.9cm},
+  width=0.43\linewidth, height=6.0cm,
+  tick label style={font=\scriptsize}, label style={font=\small}, title style={font=\small\bfseries},
+]
+\nextgroupplot[title={avg@8: mean accuracy over 8 samples}, title style={yshift=6pt}, xmin=0.38, xmax=0.56, xlabel={AIME 2024--26 avg@8}, ymin=-0.6, ymax=4.6, ytick={0,...,4}, y dir=reverse, yticklabels={{pilot g1-005\\dense ExPO},{pilot g2-004\\sparse ExPO},{wsp2 g3-010\\+ norm refit},{wsp2 g4-003\\proj.\ + refit},{wsp2 g3-004\\projection}}, yticklabel style={align=right, font=\scriptsize}, xmajorgrids, grid style={black!8}, clip=false]
+\addplot[black!60, thick, dashed] coordinates {(0.407,-0.6) (0.407,4.6)};
+\node[font=\scriptsize, text=black!65, anchor=south] at (axis cs:0.407,-0.6) {base 0.407};
+\draw[-{Stealth[length=2.6mm]}, very thick, cg3] (axis cs:0.407,0) -- (axis cs:0.458,0);
+\addplot[only marks, mark=*, mark size=2.2pt, black!55] coordinates {(0.407,0)};
+\addplot[only marks, mark=*, mark size=2.8pt, cg3] coordinates {(0.458,0)};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:0.458,0) {\,0.458 \textbf{(+5.1)}};
+\draw[-{Stealth[length=2.6mm]}, very thick, cg3] (axis cs:0.407,1) -- (axis cs:0.486,1);
+\addplot[only marks, mark=*, mark size=2.2pt, black!55] coordinates {(0.407,1)};
+\addplot[only marks, mark=*, mark size=2.8pt, cg3] coordinates {(0.486,1)};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:0.486,1) {\,0.486 \textbf{(+7.9)}};
+\draw[-{Stealth[length=2.6mm]}, very thick, cg3] (axis cs:0.407,2) -- (axis cs:0.454,2);
+\addplot[only marks, mark=*, mark size=2.2pt, black!55] coordinates {(0.407,2)};
+\addplot[only marks, mark=*, mark size=2.8pt, cg3] coordinates {(0.454,2)};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:0.454,2) {\,0.454 \textbf{(+4.7)}};
+\draw[-{Stealth[length=2.6mm]}, very thick, cg3] (axis cs:0.407,3) -- (axis cs:0.471,3);
+\addplot[only marks, mark=*, mark size=2.2pt, black!55] coordinates {(0.407,3)};
+\addplot[only marks, mark=*, mark size=2.8pt, cg3] coordinates {(0.471,3)};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:0.471,3) {\,0.471 \textbf{(+6.4)}};
+\draw[-{Stealth[length=2.6mm]}, very thick, cg3] (axis cs:0.407,4) -- (axis cs:0.458,4);
+\addplot[only marks, mark=*, mark size=2.2pt, black!55] coordinates {(0.407,4)};
+\addplot[only marks, mark=*, mark size=2.8pt, cg3] coordinates {(0.458,4)};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:0.458,4) {\,0.458 \textbf{(+5.1)}};
+\nextgroupplot[title={pass@8: solved at least once in 8}, title style={yshift=6pt}, xmin=0.6, xmax=0.86, xlabel={AIME 2024--26 pass@8}, ymin=-0.6, ymax=4.6, ytick={0,...,4}, y dir=reverse, yticklabels={}, xmajorgrids, grid style={black!8}, clip=false]
+\addplot[black!60, thick, dashed] coordinates {(0.622,-0.6) (0.622,4.6)};
+\node[font=\scriptsize, text=black!65, anchor=south] at (axis cs:0.622,-0.6) {base 0.622};
+\draw[-{Stealth[length=2.6mm]}, very thick, cg3] (axis cs:0.622,0) -- (axis cs:0.7,0);
+\addplot[only marks, mark=*, mark size=2.2pt, black!55] coordinates {(0.622,0)};
+\addplot[only marks, mark=*, mark size=2.8pt, cg3] coordinates {(0.7,0)};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:0.7,0) {\,0.700 \textbf{(+7.8)}};
+\draw[-{Stealth[length=2.6mm]}, very thick, cg3] (axis cs:0.622,1) -- (axis cs:0.711,1);
+\addplot[only marks, mark=*, mark size=2.2pt, black!55] coordinates {(0.622,1)};
+\addplot[only marks, mark=*, mark size=2.8pt, cg3] coordinates {(0.711,1)};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:0.711,1) {\,0.711 \textbf{(+8.9)}};
+\draw[-{Stealth[length=2.6mm]}, very thick, cg3] (axis cs:0.622,2) -- (axis cs:0.767,2);
+\addplot[only marks, mark=*, mark size=2.2pt, black!55] coordinates {(0.622,2)};
+\addplot[only marks, mark=*, mark size=2.8pt, cg3] coordinates {(0.767,2)};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:0.767,2) {\,0.767 \textbf{(+14.5)}};
+\draw[-{Stealth[length=2.6mm]}, very thick, cg3] (axis cs:0.622,3) -- (axis cs:0.678,3);
+\addplot[only marks, mark=*, mark size=2.2pt, black!55] coordinates {(0.622,3)};
+\addplot[only marks, mark=*, mark size=2.8pt, cg3] coordinates {(0.678,3)};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:0.678,3) {\,0.678 \textbf{(+5.6)}};
+\draw[-{Stealth[length=2.6mm]}, very thick, cg3] (axis cs:0.622,4) -- (axis cs:0.667,4);
+\addplot[only marks, mark=*, mark size=2.2pt, black!55] coordinates {(0.622,4)};
+\addplot[only marks, mark=*, mark size=2.8pt, cg3] coordinates {(0.667,4)};
+\node[font=\scriptsize, anchor=west, text=cg3!80!black] at (axis cs:0.667,4) {\,0.667 \textbf{(+4.5)}};
+\end{groupplot}
+\end{tikzpicture}
+\caption{AIME 2024--2026 (90 problems, 8 samples each). Each arrow runs from the unchanged model (grey dot, dashed line) to a checkpoint; every arrow points right, so every checkpoint beats the base on both measures. Gains are in points. Paired over problems, the avg@8 gains are $+4.7$ to $+7.9$ ($p\le0.03$), and on pass@8 the checkpoints gain 4 to 13 problems while losing at most one.}
+\label{fig:aime5}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & avg@8 & $\Delta$ avg@8 vs base (pt) & pass@8 & gained / lost & tokens & finished \\
+\midrule
+base & 0.407 & -- & 0.622 & -- & 17.8k & 0.978 \\
+pilot g1-005 (dense ExPO) & 0.458 & $+5.1 \pm 2.0$\, ($p=0.015$) & 0.700 & 8 / 1 & 20.7k & 0.953 \\
+pilot g2-004 (sparse ExPO) & \textbf{0.486} & $\mathbf{+7.9 \pm 1.9}$\, ($p<0.001$) & 0.711 & 8 / 0 & 18.9k & 0.974 \\
+wsp2 g3-010 (+ norm refit) & 0.454 & $+4.7 \pm 2.0$\, ($p=0.03$) & \textbf{0.767} & \textbf{13 / 0} & 18.4k & 0.963 \\
+wsp2 g4-003 (proj.\ + refit) & 0.471 & $+6.4 \pm 1.9$\, ($p<0.001$) & 0.678 & 5 / 0 & \textbf{17.0k} & \textbf{0.983} \\
+wsp2 g3-004 (projection) & 0.458 & $+5.1 \pm 1.4$\, ($p<0.001$) & 0.667 & 4 / 0 & 17.3k & 0.978 \\
+\bottomrule
+\end{tabular}
+\caption{AIME 2024--2026, pooled. $\Delta$ is the mean per-problem difference in the fraction of 8 samples correct, paired with base; $p$ is from a sign-flip permutation test. ``Gained / lost'' counts problems solved at least once in 8 samples by the model and not by base, or the reverse.}
+\label{tab:aime5}
+\end{table}
+
+\paragraph{Eight edits that improve a network.}
+Table~\ref{tab:methods} lists every edit the program found that improves a network.
+Each one is a literal weight change, written by hand or computed in closed form, with no optimiser and no gradient.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.3cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{3.9cm}@{}}
+\toprule
+ & edit & what it does & effect \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{MinAtar Seaquest, 600$\to$32$\to$32$\to$6 policy MLP (score per episode)}} \\
+1 & Two-rows-ahead sticky veto & veto a move next to a danger row, because a sticky repeat (p = 0.1) would carry the sub into it & $+17$ to $+23$ selection \\
+2 & Direction-aware danger detectors & first-layer detectors subtract an enemy's trail, so they ignore enemies moving away & $+13.5$ alone; $+30$ on top of 1 and 3 (dev) \\
+3 & Off-post recovery & new position units walk the sub back to its column after a sticky start & $+5.7$ on top of 1 \\
+4 & Trapped-in-row-1 surfacing rule & surface instead of diving when every escape is blocked & $+7$ on top of 1--3 (dev) \\
+ & \textbf{1--4 stacked} (g2r2-002) & & \textbf{66.1 $\to$ 136.8} (final, 1000 ep.) \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Qwen3-1.7B, competition math (AIME 2024--26 avg@8; base 0.407)}} \\
+5 & Dense ExPO, $a=0.2$ (pilot g1-005) & $W \leftarrow W + 0.2\,(W - W_\text{base})$ on all tensors & $0.458$ ($+5.1 \pm 2.0$) \\
+6 & Sparse ExPO, top-10\% (pilot g2-004) & the same step on each tensor's largest 10\% of $|W - W_\text{base}|$, at a larger size & \textbf{0.486} ($+7.9 \pm 1.9$) \\
+7 & Layer-norm statistics refit (wsp2 g3-010) & after a sparse ExPO step, rescale all 112 layer RMSNorm gains so per-channel activation RMS matches the original model & $0.454$ ($+4.7 \pm 2.0$); pass@8 \textbf{0.767} \\
+8 & Easy-input null-space projection + refit (wsp2 g4-003) & project the step off the inputs easy problems use most, then refit & $0.471$ ($+6.4 \pm 1.9$); shortest traces \\
+\bottomrule
+\end{tabular}
+\caption{The eight edits that improved a network. Every one is a literal weight edit, built by hand or by a closed-form computation. Rows 6--8 are one family: wsp2 re-derived the sparse step of row 6 (as g2-002) and built rows 7 and 8 on it.}
+\label{tab:methods}
+\end{table}
+
+
+\section{The program}
+
+\paragraph{Weight-space programming.}
+Normally a network is improved by training: compute a loss, take its gradient, and step an optimiser.
+\emph{Weight-space programming} (WSP) forbids all of that.
+An agent may inspect activations, analyse and diff weights, run SVDs and linear least squares, reason about circuits, and write new weight values.
+It may not compute gradients, train, or run a search loop that optimises the score.
+Agents never see the problems or episodes their models are ranked on, and they never see the final test.
+The question is whether this kind of programming can still find real improvements, and whether many agents working in parallel find more than one would.
+
+\paragraph{Three campaigns, one program.}
+We ran WSP as a staged program on \texttt{lattice} (Figure~\ref{fig:program}).
+Each stage changed what the next stage did:
+\begin{enumerate}
+  \item \textbf{Seaquest pilot} (\texttt{wsp-pilot-sq}): 44 agents in 2 generations edited a tiny MinAtar policy network whose every unit can be read. It tested whether agents can program a network at all, and it found that stacking independent fixes from different agents is where most of the gain came from.
+  \item \textbf{LLM pilot} (\texttt{wsp-pilot-llm}): 30 agents in 3 rounds moved to Qwen3-1.7B. They found extrapolation along the post-training direction (ExPO) and a sparse variant of it. They also found that the scorer's noise was as large as the effects, which led to a calibration step.
+  \item \textbf{Calibration} (\texttt{wsp-calib}): the unchanged model answered all 2,206 practice-pool problems 4 times each. The results were used to pick harder, calibrated practice and selection sets: the pilot's selection set had been so easy that the base model already scored 0.855.
+  \item \textbf{Main LLM campaign} (\texttt{wsp2}): 60 agents in 6 rounds, with briefs written by review agents, re-scoring of base and best in every round, and the calibrated sets. It found the layer-norm recalibration and the null-space projection.
+  \item \textbf{Held-out test}: the five best LLM checkpoints of both campaigns on AIME 2024, 2025 and 2026.
+\end{enumerate}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  st/.style={draw, rounded corners=2pt, align=center, text width=2.45cm, minimum height=2.5cm, fill=#1, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}, thick, black!60},
+  les/.style={font=\tiny\itshape, text=black!70, align=center, text width=2.45cm},
+  dt/.style={font=\tiny, text=black!55},
+]
+\def\gx{3.2}
+\node[st=orange!8] (sq) at (0,0) {\textbf{Seaquest pilot}\\ 20k-param policy MLP\\ 2 generations, 44 agents\\[2pt] \textbf{66.1 $\to$ 136.8}\\ four circuit fixes, stacked};
+\node[st=blue!6] (pl) at (\gx,0) {\textbf{LLM pilot}\\ Qwen3-1.7B\\ 3 rounds, 30 agents\\[2pt] \textbf{ExPO}, dense and sparse};
+\node[st=gray!8] (cal) at ({2*\gx},0) {\textbf{Calibration}\\ base on 2,206 problems $\times$4\\[2pt] harder, calibrated practice and selection sets};
+\node[st=green!6] (w2) at ({3*\gx},0) {\textbf{wsp2}\\ Qwen3-1.7B\\ 6 rounds, 60 agents\\[2pt] \textbf{layer-norm refit},\\ \textbf{null-space projection}};
+\node[st=purple!6] (aime) at ({4*\gx},0) {\textbf{AIME 24/25/26}\\ 5 checkpoints vs base\\ pass@8, avg@8\\[2pt] all five beat base};
+\foreach \u/\v in {sq/pl, pl/cal, cal/w2, w2/aime} \draw[arr] (\u) -- (\v);
+\node[dt, above=1pt of sq.north] {Dec 2--3};
+\node[dt, above=1pt of pl.north] {Dec 3, 5.5 h};
+\node[dt, above=1pt of cal.north] {$\sim$1 h of GPUs};
+\node[dt, above=1pt of w2.north] {Dec 3--4, 20.6 h};
+\node[dt, above=1pt of aime.north] {Dec 3--4};
+\node[les] at ({0.5*\gx},-1.75) {lesson: agents can program a network; stack independent fixes};
+\node[les] at ({1.5*\gx},-1.75) {lesson: scorer noise $\approx$ effect size; selection set too easy (base 0.855)};
+\node[les] at ({2.5*\gx},-1.75) {result: selection base 0.60, problems of calibrated difficulty};
+\node[les] at ({3.5*\gx},-1.75) {five LLM checkpoints from both campaigns};
+\draw[arr, dashed] (pl.south) ++(0,0) |- ++(0,-1.45) -| node[pos=0.25, below, font=\tiny\itshape, text=black!70]{pilot checkpoints also tested} (aime.south);
+\end{tikzpicture}
+\caption{The WSP program: three agent campaigns and two scoring steps. The italic labels say what each stage taught the next.}
+\label{fig:program}
+\end{figure}
+
+\paragraph{Reading this report.}
+Section~\ref{sec:glance} has the evidence that weight-space programming works.
+Section~\ref{sec:lattice} describes how \texttt{lattice} ran the search.
+Sections~\ref{sec:sq}--\ref{sec:wsp2} follow the three campaigns, and Section~\ref{sec:ckpt} traces the two checkpoints that came out of the main campaign.
+Section~\ref{sec:test} reads the held-out test, and the last sections cover what failed and what we learned.
+
+\section{How \texttt{lattice} runs a weight-space search}\label{sec:lattice}
+
+\texttt{lattice} runs a \emph{campaign}: a file of units with dependencies, budgets and retries, executed in worker pods on Modal.
+The WSP campaigns used three kinds of unit (Figure~\ref{fig:loop}):
+\begin{itemize}
+  \item \textbf{Agent units.} Claude Opus, one GPU, about two hours. Each claims a direction on a shared board, edits weights, checks its edit on practice problems, and delivers a model with notes.
+  \item \textbf{Rank units.} A fixed, non-LLM program that scores every delivered model on the held-back selection set. From wsp2 on, it also re-scores the base model and the best model so far in the same session.
+  \item \textbf{Reflect units.} A review agent reads every unit's notes, findings and per-problem answers. It then writes a leaderboard with noise estimates, a registry of every direction tried, lessons, the current best model, and the next round's ten briefs.
+\end{itemize}
+The claim board is what makes many agents more than many copies of one agent.
+Every agent posts a \emph{claim} before working and \emph{findings} while it works, and every agent can read all of them.
+In open-choice rounds this spread the agents over different directions.
+In every round it let one agent's finding become another's starting point, either within the round or through the review.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=1.05cm, text width=2.9cm, fill=#1},
+  box/.default=white,
+  arr/.style={-{Stealth[length=2.2mm]}, thick},
+  lab/.style={font=\scriptsize\itshape, text=black!65}
+]
+\node[box=blue!6]  (brief) {\textbf{Briefs}\\ 10 directions + parents\\(\texttt{next.md})};
+\node[box=green!6, right=0.9cm of brief] (agents) {\textbf{10 agents}\\ claim $\rightarrow$ edit $\rightarrow$ verify\\ 1 H100, $\sim$2 h each};
+\node[box=orange!8, right=0.9cm of agents] (rank) {\textbf{Rank} (no LLM)\\ 160 selection\\ problems $\times$2:\\ model, base, best};
+\node[box=purple!6, below=1.0cm of rank] (reflect) {\textbf{Reflect}\\ leaderboard, noise,\\ directions, lessons};
+\node[box=gray!8, below=1.0cm of brief] (best) {\texttt{best.txt}\\ the parent\\ for the next round};
+\node[draw, dashed, rounded corners=2pt, fill=yellow!8, align=center, text width=2.9cm, below=1.0cm of agents] (board) {\textbf{Claim board}\\ findings + claims\\ visible to all agents};
+\draw[arr] (brief) -- (agents);
+\draw[arr] (agents) -- node[lab, above]{models} (rank);
+\draw[arr] (rank) -- node[lab, right]{scores, answers} (reflect);
+\draw[arr] (reflect.south) |- ++(0,-0.45) -| node[lab, pos=0.25, below]{next round's briefs} (best.south);
+\draw[arr] (best) -- (brief);
+\draw[arr, dashed, black!50] (agents) -- (board);
+\draw[arr, dashed, black!50] (board) -- (reflect);
+\node[lab, above=0.05cm of agents] {repeated every round; a final report at the end};
+\end{tikzpicture}
+\caption{One round of the campaign. The only quantitative ranking signal is the fixed rank program. Everything else, from choosing directions to judging noise to writing the next briefs, is done by agents reading each other's evidence.}
+\label{fig:loop}
+\end{figure}
+
+\section{Campaign 1: programming a Seaquest policy by hand}\label{sec:sq}
+
+\paragraph{Setup.}
+The network is the policy from the MinAtar weight-space programming benchmark: a 600$\to$32$\to$32$\to$6 MLP with tanh units, 20,486 parameters.
+Its input is a 10$\times$10 grid in 6 binary channels: player, danger, reward, projectile, trail and gauge.
+Sticky actions repeat the previous action with probability 0.1.
+Agents started from three networks:
+\begin{itemize}
+  \item \texttt{fable}, a hand-programmed network released with the benchmark, written by Claude Fable 5.2 (66.1 points on the final split);
+  \item \texttt{astra}, written by GPT-6 Astra (52.8 points);
+  \item all zeros.
+\end{itemize}
+Every candidate had to be produced by a deterministic \texttt{edit.py} that writes literal weight values: no training, no random search and no evaluator calls inside it.
+The review agent re-ran all of them to check.
+Models were ranked on a 200-episode selection split, and the winners were re-scored on the 1000-episode final split. Figure~\ref{fig:sqbars} in Section~\ref{sec:glance} shows the scores; this section explains how they were reached.
+
+
+
+\paragraph{Generation 1: diagnose the deaths.}
+Twenty of the 24 agents produced candidates, across seven intents.
+The winning insight came from agents that logged \emph{why} the sub died rather than trying edits blindly.
+Both released networks park the sub in one column and move it only up and down.
+Since an action repeats with probability 0.1, a legal move into a row \emph{next to} a dangerous row is followed, one time in ten, by a forced step into it.
+Every agent that analysed deaths found that this caused 55--71\% of them.
+Seven agents wrote a \emph{two-rows-ahead veto} into the second layer, and all seven gained, by 12 to 23 points.
+A single agent found a second, independent fix: first-layer danger detectors that subtract an enemy's trail, so that enemies moving away no longer trigger an escape.
+The review noticed that the two fixes edit disjoint weights. The veto edits $W_2$, the consumers of the detectors; the detector fix edits $W_1$.
+So it told generation 2 to \emph{stack} them.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  neu/.style={circle, inner sep=0pt, minimum size=4.2pt, draw=black!55, line width=0.3pt, fill=#1},
+  neu/.default=white,
+  badge/.style={circle, fill=#1, text=white, font=\scriptsize\bfseries, inner sep=1.2pt, minimum size=11pt},
+  grp/.style={font=\tiny, text=black!75, fill=white, fill opacity=0.85, text opacity=1, inner sep=1pt},
+]
+\def\hx{5.0} \def\hy{9.0} \def\ox{12.2}
+\def\top{2.75} \def\dy{0.177}
+% ---------------- input: 6 channel grids ----------------
+\foreach \k/\nm/\col in {0/player/cg4, 1/danger/cg3, 2/reward/black!45, 3/projectile/black!45, 4/trail/cg3, 5/gauge/black!45} {
+  \pgfmathsetmacro{\yc}{2.35-0.98*\k}
+  \begin{scope}[shift={(0.6,\yc-0.4)}]
+    \fill[white] (0,0) rectangle (0.8,0.8);
+    \draw[black!18, step=0.08] (0,0) grid (0.8,0.8);
+    \draw[\col, line width=0.7pt] (0,0) rectangle (0.8,0.8);
+  \end{scope}
+  \coordinate (in\k) at (1.4,\yc);
+  \node[font=\tiny, text=\col, anchor=east] at (0.55,\yc) {\nm};
+}
+\node[align=center, font=\scriptsize] at (1.0,-3.35) {\textbf{input}\\ 10$\times$10 grid $\times$ 6};
+% ---------------- hidden layers ----------------
+\foreach \i in {0,...,31} {
+  \coordinate (a\i) at (\hx,{\top-\dy*\i});
+  \coordinate (b\i) at (\hy,{\top-\dy*\i});
+}
+\foreach \j/\act in {0/noop,1/left,2/up,3/right,4/down,5/fire} {
+  \coordinate (o\j) at (\ox,{1.1-0.52*\j});
+}
+% background connectivity
+\begin{scope}[black, opacity=0.045, line width=0.25pt]
+  \foreach \k in {0,...,5} \foreach \i in {0,...,31} \draw (in\k) -- (a\i);
+  \foreach \i in {0,...,31} \foreach \j in {0,...,31} \draw (a\i) -- (b\j);
+  \foreach \i in {0,...,31} \foreach \j in {0,...,5} \draw (b\i) -- (o\j);
+\end{scope}
+% fix 2: direction-aware detectors (W1: danger + trail -> h1 8-15)
+\begin{scope}[cg3, opacity=0.55, line width=0.5pt]
+  \foreach \k in {1,4} \foreach \i in {8,...,15} \draw (in\k) -- (a\i);
+\end{scope}
+% fix 1: two-rows-ahead vetoes (W2: h1 8-15 -> h2 10-23)
+\begin{scope}[cbest, opacity=0.28, line width=0.45pt]
+  \foreach \i in {8,...,15} \foreach \j in {10,...,23} \draw (a\i) -- (b\j);
+\end{scope}
+\begin{scope}[cbest, opacity=0.5, line width=0.5pt]
+  \foreach \j in {10,...,23} \draw (b\j) -- (o2); \foreach \j in {10,...,23} \draw (b\j) -- (o4);
+\end{scope}
+% fix 3: off-post recovery (player -> h1 29,30 -> h2 28,29 -> left)
+\begin{scope}[cg4, opacity=0.8, line width=0.6pt]
+  \foreach \i in {29,30} \draw (in0) -- (a\i);
+  \foreach \i in {29,30} \foreach \j in {28,29} \draw (a\i) -- (b\j);
+  \foreach \j in {28,29} \draw (b\j) -- (o1);
+\end{scope}
+% fix 4: trapped in row 1 (h1 sub-row, danger rows 1-2, surface, gauge -> h2 8 -> up)
+\begin{scope}[orange!90!black, opacity=0.85, line width=0.6pt]
+  \foreach \i in {0,8,9,24,28} \draw (a\i) -- (b8);
+  \draw (b8) -- (o2);
+\end{scope}
+% neurons
+\foreach \i in {0,...,31} {
+  \pgfmathsetmacro{\c}{ifthenelse(\i>7 && \i<16,1,ifthenelse(\i==29 || \i==30,2,0))}
+  \ifcase\c \node[neu=black!12] at (a\i) {}; \or \node[neu=cg3!70] at (a\i) {}; \or \node[neu=cg4!70] at (a\i) {}; \fi
+}
+\foreach \i in {0,...,31} {
+  \pgfmathsetmacro{\c}{ifthenelse(\i>9 && \i<24,1,ifthenelse(\i==8,2,ifthenelse(\i==28 || \i==29,3,0)))}
+  \ifcase\c \node[neu=black!12] at (b\i) {}; \or \node[neu=cbest!70] at (b\i) {}; \or \node[neu=orange!80] at (b\i) {}; \or \node[neu=cg4!70] at (b\i) {}; \fi
+}
+\foreach \j/\act in {0/noop,1/left,2/up,3/right,4/down,5/fire} {
+  \node[neu=black!12, minimum size=6pt] at (o\j) {};
+  \node[anchor=west, font=\scriptsize] at ($(o\j)+(0.12,0)$) {\act};
+}
+% layer titles
+\node[align=center, font=\scriptsize] at (\hx,-3.35) {\textbf{hidden 1}\\ 32 tanh};
+\node[align=center, font=\scriptsize] at (\hy,-3.35) {\textbf{hidden 2}\\ 32 tanh};
+\node[align=center, font=\scriptsize] at (\ox+0.3,-3.35) {\textbf{policy}\\ 6 actions};
+\node[font=\scriptsize, text=black!55] at ({(1.4+\hx)/2},3.25) {$W_1$};
+\node[font=\scriptsize, text=black!55] at ({(\hx+\hy)/2},3.25) {$W_2$};
+\node[font=\scriptsize, text=black!55] at ({(\hy+\ox)/2},3.25) {$W_3$};
+% group labels
+\node[grp, anchor=east] at ($(a3)+(-0.12,0)$) {sub row};
+\node[grp, anchor=east] at ($(a11)+(-0.12,0)$) {\textcolor{cg3}{danger}};
+\node[grp, anchor=east] at ($(a19)+(-0.12,0)$) {targets};
+\node[grp, anchor=east] at ($(a24)+(-0.12,0)$) {surface};
+\node[grp, anchor=east] at ($(a29)+(-0.12,-0.08)$) {\textcolor{cg4}{position}};
+\node[grp, anchor=west] at ($(b3)+(0.12,0)$) {dodge};
+\node[grp, anchor=west] at ($(b8)+(0.12,0.05)$) {\textcolor{orange!90!black}{row-1 rule}};
+\node[grp, anchor=west] at ($(b16)+(0.12,0)$) {\textcolor{cbest}{vetoes}};
+\node[grp, anchor=west] at ($(b28)+(0.12,-0.08)$) {\textcolor{cg4}{recover}};
+% badges
+\node[badge=cg3] at (3.3,0.95) {2};
+\node[badge=cbest] at (7.0,0.55) {1};
+\node[badge=cg4] at (7.0,-2.35) {3};
+\node[badge=orange!90!black] at (7.0,2.35) {4};
+% key
+\begin{scope}[shift={(0.2,-4.5)}]
+\node[badge=cbest] at (0,0) {1};
+\node[anchor=north west, text width=5.7cm] at (0.25,0.2) {\textbf{Two-rows-ahead veto} ($W_2$, 24--63 weights): block up/down when the row \emph{two} away is dangerous, because a sticky repeat would land there.};
+\node[badge=cg3] at (6.6,0) {2};
+\node[anchor=north west, text width=5.7cm] at (6.85,0.2) {\textbf{Direction-aware detectors} ($W_1$, 48 weights): danger minus trail, so an enemy moving away cancels itself.};
+\node[badge=cg4] at (0,-1.45) {3};
+\node[anchor=north west, text width=5.7cm] at (0.25,-1.25) {\textbf{Off-post recovery} (99 weights): new position units walk the sub back to its column after a sticky start.};
+\node[badge=orange!90!black] at (6.6,-1.45) {4};
+\node[anchor=north west, text width=5.7cm] at (6.85,-1.25) {\textbf{Trapped at row 1} ($W_2$, 6 weights): with every escape blocked, surface instead of diving.};
+\end{scope}
+\end{tikzpicture}
+\caption{The final Seaquest policy (g2r2-002), with all 32 units of each hidden layer drawn and the four stacked fixes coloured on the connections they rewrote. Grey lines are the network's other connections. Each fix came from a different agent and touches a different set of weights, which is why they stack. On the agent's own 1,000 development episodes, fixes 1--3 together scored 128.5 and adding fix 4 gave 135.4; the network scores 136.8 on the final split.}
+\label{fig:sqnet}
+\end{figure}
+
+\paragraph{Generation 2: stack disjoint fixes.}
+Twenty agents, briefed on the top five networks, each grafted other agents' fixes onto one of them.
+Figure~\ref{fig:sqnet} shows the best result.
+The off-post fix had looked like a small extra (+5.7). Agents found it fixes a rare but total failure: a sticky ``down'' at the first step leaves the sub where no rule applies, and it surfaces empty-handed.
+The trapped-in-row-1 rule came from a fresh diagnosis of the stacked network's remaining deaths.
+Agents working from three different parents reached networks within 2 points of each other on the final split (134.8--136.8). Two of them, starting from different parents, produced networks that score identically on both splits.
+
+\begin{takeaway}
+\textbf{What Seaquest showed.} Agents can program a small network as if it were code: diagnose the failure in rollouts, find the units responsible, and write the fix. The largest gains came from combining fixes that different agents found independently. That is what the claim board and the review are for.
+\end{takeaway}
+
+\section{Campaign 2: the LLM pilot finds ExPO}\label{sec:pilot}
+
+\paragraph{From 20 thousand to 1.7 billion parameters.}
+Qwen3-1.7B cannot be read unit by unit, so the agents' toolbox changed.
+They read activations, compared weights with the pretrained-only checkpoint Qwen3-1.7B-Base, and checked their edits by sampling.
+The pilot used 30 agents in 3 rounds of 10.
+A model was ranked on 128 held-back problems $\times$ 2 samples (thinking mode, 32k tokens), and each agent checked its own edits on a fixed set of 96 practice problems.
+
+\paragraph{Round 1: nine agents chose the same idea.}
+Nine of ten agents chose \emph{ExPO}: extrapolate past the post-trained model along the direction post-training moved it,
+\begin{equation}
+W' \;=\; W_\text{inst} \;+\; a\,\bigl(W_\text{inst} - W_\text{base}\bigr).
+\end{equation}
+As exploration this was a waste.
+As an experiment it was a dose--response curve with replicates (Figure~\ref{fig:expo}).
+The response is a narrow bump. $a=0.2$ gives $+0.043$ pooled over three runs, which is real. At $a \ge 0.3$, the model thinks longer and runs into the token cap. At $a\ge0.4$, it collapses into endless thinking.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.68\linewidth, height=5.2cm,
+  xlabel={ExPO step $a$}, ylabel={selection accuracy (128$\times$2)},
+  label style={font=\small}, tick label style={font=\scriptsize},
+  xmin=-0.15, xmax=0.55, ymin=0.83, ymax=0.92,
+  grid=major, grid style={black!8},
+  legend style={font=\scriptsize, at={(0.02,0.97)}, anchor=north west, draw=black!30}, legend cell align=left,
+]
+\addplot[cg3, thick, mark=*] coordinates {(0,0.855) (0.1,0.863) (0.15,0.874) (0.2,0.898) (0.3,0.879)};
+\addlegendentry{dense ExPO}
+\addplot[only marks, mark=square*, mark size=2.6pt, cg4] coordinates {(0.43,0.906)};
+\addlegendentry{sparse top-10\% (g2-004)}
+\node[font=\scriptsize, anchor=south] at (axis cs:0,0.856) {base};
+\node[font=\scriptsize, anchor=west, text=cg3] at (axis cs:0.215,0.899) {$a=0.2$: $+0.043$};
+\node[font=\scriptsize, anchor=west, text=cg4] at (axis cs:0.44,0.906) {g2-004};
+\node[font=\scriptsize, text=black!60, align=center] at (axis cs:-0.1,0.845) {$a=-0.1$\\ hurts};
+\node[font=\scriptsize, text=black!60, align=center] at (axis cs:0.47,0.845) {$a\ge0.4$: endless\\ thinking};
+\end{axis}
+\end{tikzpicture}
+\caption{The pilot's ExPO dose--response on selection. Dense extrapolation peaks at $a=0.2$. Keeping only each tensor's largest 10\% of $|W_\text{inst}-W_\text{base}|$ allows a bigger step (about 0.43 on the kept entries) with the same accuracy, shorter traces and a higher finish rate. Identical weights varied by up to 0.035 between runs.}
+\label{fig:expo}
+\end{figure}
+
+\paragraph{Rounds 2--3: the sparse step, and a noise floor.}
+Round 2 found that a \emph{sparse} step does as well with fewer side effects (g2-004).
+It moves only each tensor's largest 10\% of $|W_\text{inst}-W_\text{base}|$, with total step norm $0.3\,\|W_\text{inst}-W_\text{base}\|$.
+It ties dense $a=0.2$ in accuracy (0.906 in one run), finishes 0.996 of its answers, and is 1.2k tokens shorter.
+The pilot also mapped what does \emph{not} carry the gain:
+\begin{itemize}
+  \item a single module or layer band;
+  \item the top singular directions of the step: a low-rank step makes the model think endlessly;
+  \item a random rather than magnitude-based mask.
+\end{itemize}
+Round 3 found nothing better.
+Its most useful product was a noise measurement: g2-004's identical weights scored between 0.839 and 0.891 over ten practice runs.
+Every gain after round 1 was smaller than that spread.
+
+\begin{takeaway}
+\textbf{What the pilot changed.} The evaluation, not the ideas, was the bottleneck. Before the main campaign we (1) ran the base model on all 2,206 practice-pool problems $\times$4 and picked practice and selection sets of calibrated difficulty: wsp2's selection base is 0.60, against 0.855 in the pilot; (2) re-scored base and best in every rank session; (3) had the review agents estimate noise problem by problem; and (4) assigned distinct directions through briefs from round 2 on.
+\end{takeaway}
+
+\section{Campaign 3: wsp2, six rounds and a plateau}\label{sec:wsp2}
+
+wsp2 ran 60 agents in 6 rounds for 20.6 hours, at \$133 of LLM spend.
+It started again from the unchanged model, and its agents did not see the pilot's results.
+Figure~\ref{fig:rounds} shows every model it scored, and Figure~\ref{fig:map} every direction it tried.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.92\linewidth, height=6.4cm,
+  xmin=0.5, xmax=6.5, xtick={1,...,6},
+  xticklabels={Round 1,Round 2,Round 3,Round 4,Round 5,Round 6},
+  ymin=-7.5, ymax=12.5,
+  ylabel={Selection accuracy $-$ same-session base (pt)},
+  ylabel style={font=\small},
+  grid=major, grid style={black!8},
+  legend style={font=\scriptsize, at={(0.5,-0.13)}, anchor=north, legend columns=2, draw=none, /tikz/every even column/.append style={column sep=10pt}},
+  legend cell align=left,
+  clip=false,
+]
+\addplot[black!40, thick, dashed, domain=0.5:6.5, forget plot] {0};
+\addplot[only marks, mark=*, mark size=2.3pt, color=cg3!70!black, fill opacity=0.75]
+  table[x expr=\thisrow{round}+0.12*rand, y=delta]{data/rounds_new.dat};
+\addlegendentry{a new model (changed weights)}
+\addplot[only marks, mark=o, mark size=2.3pt, color=black!45]
+  table[x expr=\thisrow{round}+0.12*rand, y=delta]{data/rounds_copy.dat};
+\addlegendentry{parent delivered unchanged (a replicate draw)}
+\addplot[only marks, mark=star, mark size=4pt, color=cg4, thick]
+  table[x=round, y=delta]{data/rounds_carried.dat};
+\addlegendentry{best-so-far, re-scored in that session}
+\addplot[cbest, very thick, const plot mark mid, mark=none] coordinates {(0.5,0) (1.5,0) (1.5,2.5) (2.5,2.5) (2.5,9.7) (6.5,9.7)};
+\addlegendentry{best so far (\texttt{best.txt})}
+\node[font=\scriptsize, anchor=west, text=cbest] at (axis cs:2.55,10.7) {g3-010 (refit)};
+\node[font=\scriptsize, anchor=south, text=cbest] at (axis cs:2,2.9) {g2-002};
+\node[font=\scriptsize, anchor=west, text=cg3!70!black] at (axis cs:4.13,7.3) {g4-003};
+\end{axis}
+\end{tikzpicture}
+\caption{Every scored model of the campaign, as accuracy on the 160$\times$2 selection problems minus the base model scored in the same session. Rounds 1, 2 and 6 used one base draw (0.622) and rounds 3--5 another (0.600). The paired standard error of a single difference is about 2.2--2.5 points. All improvement arrived in rounds 2 and 3. The hollow circles in rounds 3--5 are agents that concluded their direction could not improve the parent and delivered it unchanged.}
+\label{fig:rounds}
+\end{figure}
+
+\paragraph{Round 1: explore.}
+Agents chose their own directions.
+The claim board showed early collisions: four agents chose attention temperature and four chose the post-training task vector. Within 15 minutes most had moved to unclaimed directions, leaving nine distinct ones.
+None beat the base.
+The global task vector, the pilot's ExPO, again showed the only positive signal.
+The round also confirmed two traps.
+Teacher-forced likelihood of the model's own samples cannot select edits, because it rewards any sharpening.
+And 64-problem screens have a standard error of about 5 points.
+
+\paragraph{Round 2: exploit the signal.}
+The review gave three briefs to cuts of the task vector and seven to untried directions.
+The sparse cut won again: g2-002 adds $0.4\,D$ on each matrix's largest 10\% of entries, the same family as the pilot's g2-004.
+It became the first model above base, and all seven new directions came back null.
+
+\paragraph{Round 3: repair the side effects.}
+The review diagnosed g2-002's weak spots: small losses on easy problems, and traces 1--2k tokens longer.
+It sent six agents to repair them in six ways.
+Two worked. The layer-norm refit produced g3-010, the best model on selection; the null-space projection produced g3-004, parent of g4-003.
+Both are described in Section~\ref{sec:ckpt}.
+
+\paragraph{Rounds 4--6: plateau.}
+About twenty refinements of g3-010 tied it.
+Fourteen agents concluded their direction could not improve the parent and delivered it unchanged.
+Round 6's structurally new families did not help either: logit distillation from Qwen3-4B, contrastive decoding baked into weights, transcoder-feature model diffs, and ``re-read'' heads.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  font=\tiny,
+  d/.style={draw=black!45, rounded corners=1.5pt, text width=2.3cm, minimum height=0.6cm, align=center, inner sep=1.5pt, fill=#1},
+  d/.default=white,
+  hdr/.style={font=\small\bfseries, text width=2.5cm, align=center},
+  sub/.style={font=\tiny\itshape, text=black!60, text width=2.6cm, align=center},
+  flow/.style={-{Stealth[length=2mm]}, very thick, cbest!80!black},
+]
+\def\dx{2.72}
+\def\dy{0.78}
+% headers
+\foreach \r/\t/\s in {1/Round 1/open choice; parent: base,
+                      2/Round 2/parent: base,
+                      3/Round 3/parent: g2-002 (8 of 10),
+                      4/Round 4/parent: g3-010 (6 of 10),
+                      5/Round 5/parent: g3-010 (9 of 10),
+                      6/Round 6/parent: g3-010 (9 of 10)} {
+  \node[hdr] at ({(\r-1)*\dx}, 0.75) {\t};
+  \node[sub] at ({(\r-1)*\dx}, 0.33) {\s};
+}
+% Round 1
+\node[d=ctie]  (r1a) at (0,-0.2) {task vector $\times$1.07 \\[-1pt] \textbf{the one signal}};
+\node[d=ctie]  at (0,{-0.2-1*\dy}) {q\_norm temperature (2)};
+\node[d=ctie]  at (0,{-0.2-2*\dy}) {per-layer branch gains};
+\node[d=ctie]  at (0,{-0.2-3*\dy}) {contrastive neuron gains};
+\node[d=cdown] at (0,{-0.2-4*\dy}) {``Wait'' direction ablation};
+\node[d=cdown] at (0,{-0.2-5*\dy}) {correct$-$wrong steering};
+\node[d=cnone] at (0,{-0.2-6*\dy}) {sampling settings};
+\node[d=cnone] at (0,{-0.2-7*\dy}) {LASER low-rank};
+\node[d=cnone] at (0,{-0.2-8*\dy}) {layer skip / duplicate};
+% Round 2
+\node[d=cbest, text=white] (r2a) at (\dx,-0.2) {\textbf{sparse task vector}\\[-1pt] g2-002};
+\node[d=ctie]  at (\dx,{-0.2-1*\dy}) {per-module task vector};
+\node[d=cdown] at (\dx,{-0.2-2*\dy}) {CMA-ES block coeffs};
+\node[d=ctie]  at (\dx,{-0.2-3*\dy}) {KV-sink calibration};
+\node[d=ctie]  at (\dx,{-0.2-4*\dy}) {SAE latent task vector};
+\node[d=ctie]  at (\dx,{-0.2-5*\dy}) {SAE ``verify'' latent};
+\node[d=ctie]  at (\dx,{-0.2-6*\dy}) {arithmetic heads};
+\node[d=cdown] at (\dx,{-0.2-7*\dy}) {head knock-outs};
+\node[d=cnone] at (\dx,{-0.2-8*\dy}) {RoPE scaling (unscored)};
+\node[d=cnone] at (\dx,{-0.2-9*\dy}) {localise wrong answers};
+% Round 3
+\node[d=cbest, text=white] (r3a) at ({2*\dx},-0.2) {\textbf{layer-norm refit}\\[-1pt] g3-010};
+\node[d=cup]   (r3b) at ({2*\dx},{-0.2-1*\dy}) {null-space projection\\[-1pt] g3-004};
+\node[d=ctie]  at ({2*\dx},{-0.2-2*\dy}) {+ sink-down};
+\node[d=ctie]  at ({2*\dx},{-0.2-3*\dy}) {drop MLP L14--20 delta};
+\node[d=ctie]  at ({2*\dx},{-0.2-4*\dy}) {massive-activation scale};
+\node[d=cdown] at ({2*\dx},{-0.2-5*\dy}) {bake ``Be concise.''};
+\node[d=cnone] at ({2*\dx},{-0.2-6*\dy}) {dose map ($k$, $a$)};
+\node[d=cnone] at ({2*\dx},{-0.2-7*\dy}) {damp top-64 SVD part};
+\node[d=cnone] at ({2*\dx},{-0.2-8*\dy}) {which mask to use};
+\node[d=cnone] at ({2*\dx},{-0.2-9*\dy}) {lower temperature};
+% Round 4
+\node[d=cup]   (r4a) at ({3*\dx},-0.2) {\textbf{refit on g3-004}\\[-1pt] g4-003};
+\node[d=cup]   at ({3*\dx},{-0.2-1*\dy}) {bigger dose + refit};
+\node[d=cup]   at ({3*\dx},{-0.2-2*\dy}) {branch-output RMS match};
+\node[d=cdown] at ({3*\dx},{-0.2-3*\dy}) {attention-entropy refit};
+\node[d=cdown] at ({3*\dx},{-0.2-4*\dy}) {drop MLP + attn dose};
+\node[d=cdown] at ({3*\dx},{-0.2-5*\dy}) {structured task vector};
+\node[d=cnone] at ({3*\dx},{-0.2-6*\dy}) {refit dose / anti-refit};
+\node[d=cnone] at ({3*\dx},{-0.2-7*\dy}) {norm-gain task vector};
+\node[d=cnone] at ({3*\dx},{-0.2-8*\dy}) {embedding task vector};
+\node[d=cnone] at ({3*\dx},{-0.2-9*\dy}) {on-policy refit data};
+% Round 5
+\node[d=cup]   at ({4*\dx},-0.2) {final-norm refit};
+\node[d=cnone] at ({4*\dx},{-0.2-1*\dy}) {refit location (half)};
+\node[d=cnone] at ({4*\dx},{-0.2-2*\dy}) {give-up direction};
+\node[d=cnone] at ({4*\dx},{-0.2-3*\dy}) {elapsed-length sense};
+\node[d=cnone] at ({4*\dx},{-0.2-4*\dy}) {PCA-basis refit};
+\node[d=cnone] at ({4*\dx},{-0.2-5*\dy}) {success-only calibration};
+\node[d=cnone] at ({4*\dx},{-0.2-6*\dy}) {give-up neurons};
+\node[d=cnone] at ({4*\dx},{-0.2-7*\dy}) {\texttt{</think>} calibration};
+\node[d=cnone] at ({4*\dx},{-0.2-8*\dy}) {bake ``don't give up''};
+\node[d=cnone] at ({4*\dx},{-0.2-9*\dy}) {long-range prompt attention};
+% Round 6
+\node[d=cdown] at ({5*\dx},-0.2) {4B logit distillation};
+\node[d=cdown] at ({5*\dx},{-0.2-1*\dy}) {g4-003 + final-norm refit};
+\node[d=cnone] at ({5*\dx},{-0.2-2*\dy}) {function-space MLP extrap.};
+\node[d=cnone] at ({5*\dx},{-0.2-3*\dy}) {position-scheduled temp.};
+\node[d=cnone] at ({5*\dx},{-0.2-4*\dy}) {prompt-key boost};
+\node[d=cnone] at ({5*\dx},{-0.2-5*\dy}) {transcoder model diff};
+\node[d=cnone] at ({5*\dx},{-0.2-6*\dy}) {contrastive decoding bake};
+\node[d=cnone] at ({5*\dx},{-0.2-7*\dy}) {where is the outcome decided};
+\node[d=cnone] at ({5*\dx},{-0.2-8*\dy}) {re-read heads};
+\node[d=cnone] at ({5*\dx},{-0.2-9*\dy}) {bake ``read carefully''};
+% flows
+\draw[flow] (r1a.east) -- (r2a.west);
+\draw[flow] (r2a.east) -- (r3a.west);
+\draw[flow] (r2a.east) to[out=0,in=180] (r3b.west);
+\draw[flow] (r3b.east) to[out=0,in=180] (r4a.west);
+% phases
+\foreach \x/\y/\t in {0/0/explore, 1/1/exploit the signal, 2/2/repair side effects, 3/5/plateau and new families} {
+  \draw[black!40, |-|] ({\x*\dx-1.1},{-0.2-10*\dy-0.15}) -- ({\y*\dx+1.1},{-0.2-10*\dy-0.15}) node[midway, below, font=\scriptsize\itshape]{\t};
+}
+% legend
+\begin{scope}[shift={(1.3,{-0.2-11.6*\dy})}]
+\node[d=cbest, text width=1.7cm, text=white] at (0,0) {new best};
+\node[d=cup,   text width=1.7cm] at (2.3,0) {beats base};
+\node[d=ctie,  text width=1.7cm] at (4.6,0) {null / tie};
+\node[d=cdown, text width=1.7cm] at (6.9,0) {worse};
+\node[d=cnone, text width=2.6cm] at (9.6,0) {no model, or parent unchanged};
+\end{scope}
+\end{tikzpicture}
+\caption{The map of the search. Each box is one agent's direction (round 1's q\_norm box stands for two agents). The colour is the outcome on selection: against base for rounds 1--3, against the then-best for rounds 4--6. White boxes are agents that delivered no model, or that concluded the parent could not be improved and delivered it unchanged. Green arrows trace the lineage of the two kept checkpoints.}
+\label{fig:map}
+\end{figure}
+
+\paragraph{The measurement problem the reviews discovered.}
+By round 4 the review agents had become the campaign's statisticians.
+\begin{itemize}
+  \item \textbf{Frozen draws.} The scorer seeds every problem, so re-scoring the same model replays the same draw. The round-3 review noticed this and began averaging two base draws.
+  \item \textbf{Winner's curse.} Once g3-010 had won selection, those 160 problems flattered it (Figure~\ref{fig:curse}). Its lead over base is $+8$ points on selection, but about $+3.7$ on fresh problems. The second number is the one the AIME test later matched.
+  \item \textbf{Effects below resolution.} After round 3, candidate effects were 2--4 points. One agent's 128-problem check, with a standard error of about 2.8 points, cannot see them.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.62\linewidth, height=5.8cm,
+  xlabel={$\Delta$ vs g3-010 on \emph{selection} (pt)},
+  ylabel={$\Delta$ vs g3-010 on \emph{fresh} pool (pt)},
+  label style={font=\small}, tick label style={font=\scriptsize},
+  xmin=-9, xmax=3, ymin=-5, ymax=7,
+  grid=major, grid style={black!8},
+]
+\addplot[black!40, dashed, domain=-9:3] {x};
+\addplot[black!25, domain=-9:3] {0};
+\addplot[black!25] coordinates {(0,-5) (0,7)};
+\addplot[only marks, mark=*, mark size=2.6pt, color=cg4,
+  nodes near coords, point meta=explicit symbolic,
+  every node near coord/.append style={font=\scriptsize, anchor=west, xshift=2pt}]
+  coordinates {(-2.0,3.1)[g4-003] (-3.3,-1.2)[g4-002] (-3.3,1.2)[g4-004] (-5.8,4.8)[g4-008] (-6.4,1.0)[g4-007] (-7.7,-3.1)[g4-010]};
+\node[font=\scriptsize, text=black!55, rotate=36] at (axis cs:-1.4,-1.0) {$y=x$};
+\end{axis}
+\end{tikzpicture}
+\caption{Round-4 models against g3-010, measured two ways. On selection, every model scores below g3-010 (mean $-4.7$). On each agent's own fresh pool problems, the same models are on average $+0.6$ \emph{above} it. The gap is a winner's curse: g3-010 was itself chosen as the best of 9 models on these 160 selection problems, so part of its lead there is luck on those particular problems.}
+\label{fig:curse}
+\end{figure}
+
+\section{How the two wsp2 checkpoints were found}\label{sec:ckpt}
+
+Figure~\ref{fig:lineage} places all five LLM checkpoints in one family tree.
+They share one root idea: move along the direction post-training moved the model, sparsely, and then repair the side effects of that move.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  m/.style={draw=#1, thick, rounded corners=2pt, fill=#1!8, text width=2.6cm, align=center, inner sep=3pt, minimum height=1.25cm},
+  arr/.style={-{Stealth[length=2mm]}, thick, black!60},
+  num/.style={circle, draw=black!60, fill=white, inner sep=0.8pt, font=\tiny\bfseries},
+]
+\def\cx{3.9}
+\node[m=cbase] (base) at (0,0) {\textbf{Qwen3-1.7B}\\ 0.407 / 0.622};
+\node[m=cg3] (expo) at (\cx,1.7) {\textbf{pilot g1-005}\\ dense ExPO, $a{=}0.2$\\ 0.458 / 0.700};
+\node[m=cg3] (sp) at ({2*\cx},1.7) {\textbf{pilot g2-004}\\ sparse ExPO, top-10\%\\ \textbf{0.486} / 0.711};
+\node[m=cg2] (g2) at (\cx,-1.2) {\textbf{wsp2 g2-002}\\ sparse task vector\\ (same edit family)};
+\node[m=cbest] (g3) at ({2*\cx},-1.2) {\textbf{wsp2 g3-010}\\ + layer-norm refit\\ 0.454 / \textbf{0.767}};
+\node[m=cg2] (g34) at ({2*\cx},-3.2) {\textbf{wsp2 g3-004}\\ + null-space projection\\ 0.458 / 0.667};
+\node[m=cg4] (g4) at ({3*\cx},-3.2) {\textbf{wsp2 g4-003}\\ + its own refit\\ 0.471 / 0.678};
+\draw[arr] (base.north) |- node[num, pos=0.75]{1} (expo.west);
+\draw[arr] (expo) -- node[num]{2} (sp);
+\draw[arr] (base.south) |- node[num, pos=0.75]{3} (g2.west);
+\draw[arr] (g2) -- node[num]{4} (g3);
+\draw[arr] (g2.south) |- node[num, pos=0.75]{5} (g34.west);
+\draw[arr] (g34) -- node[num]{6} (g4);
+\draw[dashed, black!45] (sp.south) -- (g3.north);
+\end{tikzpicture}
+\caption{The family tree of the five LLM checkpoints, with AIME 2024--26 avg@8 / pass@8 in each box. Steps: \textbf{(1)} pilot round 1, extrapolate along $W_\text{inst}-W_\text{base}$; \textbf{(2)} pilot round 2, keep each tensor's top 10\% and take a larger step; \textbf{(3)} wsp2 round 2 re-derives the same sparse step without seeing the pilot's results (dashed line: same edit family); \textbf{(4)} wsp2 round 3, refit the layer-norm gains to restore activation statistics; \textbf{(5)} wsp2 round 3, project the step off easy-problem input directions; \textbf{(6)} wsp2 round 4, recompute the refit for that projected step.}
+\label{fig:lineage}
+\end{figure}
+
+\subsection{g3-010: put the activation statistics back}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  q/.style={draw=cg3, rounded corners=2pt, fill=cg3!7, text width=3.3cm, align=left, inner sep=3pt},
+  f/.style={draw=black!50, rounded corners=2pt, fill=yellow!10, text width=3.3cm, align=left, inner sep=3pt},
+  k/.style={draw=cbest, very thick, rounded corners=2pt, fill=cbest!10, text width=3.3cm, align=left, inner sep=3pt},
+  sx/.style={draw=cdown!90!black, rounded corners=2pt, fill=cdown!25, text width=3.3cm, align=left, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+]
+\node[q] (h1) {\textbf{R1 question.} Post-training made the model reason. Push further along $D = W_\text{inst} - W_\text{base}$?};
+\node[f, right=0.45cm of h1] (f1) {\textbf{R1 finding.} Global $a{=}1.07$: tiny gain. $a\ge1.15$ lengthens traces and hurts.};
+\node[q, right=0.45cm of f1] (h2) {\textbf{R2 question.} Is the useful part of $D$ concentrated (low-rank or sparse)?};
+\node[f, below=0.45cm of h2] (f2) {\textbf{R2 finding.} $D$ is dense with a flat spectrum. Top-64 SVD part: model collapses (0.48$\to$0.19). Top-10\% \emph{entries}, $+0.4D$: works.};
+\node[k, left=0.45cm of f2] (m1) {\textbf{g2-002.} $W = W_\text{inst} + 0.4\,D\odot\mathbf{1}[|D|>q_{90}]$. Fresh pool $+13.8 \pm 4.1$ vs base.};
+\node[sx, left=0.45cm of m1] (s1) {\textbf{R2 review.} Gains on long, medium problems; small loss on easy ones; traces 1--2k tokens longer.};
+\node[q, anchor=north] (h3) at ($(s1.south |- f2.south)+(0,-0.45)$) {\textbf{R3 question.} The edit changes every layer's input statistics. Restore them, keep the direction?};
+\node[f, anchor=north] (f3) at ($(m1.south |- f2.south)+(0,-0.45)$) {\textbf{R3 finding.} Drift is small (0.65\% per channel), grows with depth, and is regenerated in every layer.};
+\node[k, anchor=north] (m2) at ($(f2.south)+(0,-0.45)$) {\textbf{g3-010.} Refit 112 layer-norm gains, keep the final norm. $+4.0$ vs g2-002 on fresh 32k; fewer easy slips; 6\% shorter.};
+\draw[arr] (h1) -- (f1); \draw[arr] (f1) -- (h2); \draw[arr] (h2) -- (f2);
+\draw[arr] (f2) -- (m1); \draw[arr] (m1) -- (s1); \draw[arr] (s1) -- (h3);
+\draw[arr] (h3) -- (f3); \draw[arr] (f3) -- (m2);
+\end{tikzpicture}
+\caption{The chain of questions and findings that produced g3-010. Blue boxes are hypotheses, yellow boxes are measurements, green boxes are delivered models, and the orange box is a review's diagnosis of a side effect.}
+\label{fig:g3chain}
+\end{figure}
+
+\paragraph{Step 1: a sparse cut of the post-training direction.}
+For each of the 196 decoder matrices, let $D = W_\text{inst} - W_\text{base}$.
+The round-2 agent measured $D$ before editing anything.
+Its spectrum is flat: the top 64 singular directions hold only 21\% of its energy.
+Its largest 10\% of entries hold 47\% of the energy, about what a Gaussian gives.
+It then screened three ways to cut $D$ (Figure~\ref{fig:g2screen}) and kept
+\begin{equation}
+W_\text{g2-002} \;=\; W_\text{inst} \;+\; 0.4\; D \odot \mathbf{1}\!\left[\,|D| > q_{0.9}(|D|)\,\right].
+\end{equation}
+Like the pilot, it found that extrapolating the top singular directions wrecks the model, and that the largest entries carry the benefit.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.62\linewidth, height=5.0cm,
+  ybar, bar width=16pt,
+  symbolic x coords={base, top-64 SVD, bulk, top-10\% entries},
+  xtick=data, ymin=0, ymax=0.65,
+  ylabel={accuracy (64 problems, 16k)},
+  ylabel style={font=\small}, tick label style={font=\scriptsize},
+  nodes near coords, every node near coord/.append style={font=\scriptsize},
+  ymajorgrids, grid style={black!8},
+]
+\addplot[fill=cg3!60, draw=cg3] coordinates {(base,0.484) (top-64 SVD,0.188) (bulk,0.461) (top-10\% entries,0.523)};
+\end{axis}
+\end{tikzpicture}
+\caption{g2-002's screen. Adding 5\% of $D$'s energy along its top-64 singular directions wrecks the model and lengthens traces by 30\%. Adding a similar amount along the largest-magnitude entries does not. The chosen variant then scored $0.714$ vs base $0.576$ on 112 fresh problems at 32k ($+13.8 \pm 4.1$).}
+\label{fig:g2screen}
+\end{figure}
+
+\paragraph{Step 2: refit the layer-norm gains.}
+The round-3 brief proposed that the step had shifted the activation statistics each layer's normalisation expects.
+If so, refitting the gains in closed form might remove the side effects while keeping the change of direction.
+The agent's procedure:
+\begin{enumerate}
+  \item Take 60 traces the base model wrote on practice problems, 3,000 tokens each, excluding the attention-sink token.
+  \item For every RMSNorm, measure the per-channel RMS of its normalised input in the original and in the edited model.
+  \item Set $g' = g \cdot \mathrm{rms}_\text{inst}/\mathrm{rms}_\text{edited}$, clamped to $[0.5,2]$, and repeat for three non-compounding passes.
+  \item Apply it to all 112 layer norms, but not to the final norm. Refitting the final norm lowered likelihood but cost 6.9 points in generation.
+\end{enumerate}
+The drift is small, 0.65\% per channel on average, and grows with depth (Figure~\ref{fig:drift}).
+Each edited matrix re-creates it, so the refit removes the part that shows up as per-channel scale.
+On fresh problems (Figure~\ref{fig:verify}a), g3-010 made fewer errors on easy problems, finished more answers, and wrote 6\% shorter traces.
+On selection it scored 0.697, the best of the run.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.9\linewidth, height=5.2cm,
+  xlabel={decoder layer}, ylabel={mean $|\log(\mathrm{rms}_\text{inst}/\mathrm{rms}_\text{edit})|$ (\%)},
+  label style={font=\small}, tick label style={font=\scriptsize},
+  xmin=-0.5, xmax=27.5, ymin=0, ymax=1.35,
+  grid=major, grid style={black!8},
+  legend style={font=\scriptsize, at={(0.02,0.97)}, anchor=north west, draw=black!30},
+  legend cell align=left,
+]
+\addplot[cg3, thick, mark=*, mark size=1.4pt] table[x=layer, y=g2]{data/drift.dat};
+\addlegendentry{g2-002, refit gives g3-010}
+\addplot[cg4, thick, mark=square*, mark size=1.4pt] table[x=layer, y=p50]{data/drift.dat};
+\addlegendentry{g3-004, refit gives g4-003}
+\end{axis}
+\end{tikzpicture}
+\caption{How far each edit moves the inputs of the layer RMSNorms away from the unedited model, averaged over a layer's four norms and its channels. This is the drift that the refit removes. g2-002's drift grows with depth and peaks in the last two layers. The projected edit g3-004 drifts about 40\% less, with most of the reduction in late layers, so its refit is smaller and differently shaped (correlation 0.76 with g3-010's).}
+\label{fig:drift}
+\end{figure}
+
+\subsection{g4-003: a failed premise, kept because it was harmless}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  q/.style={draw=cg4, rounded corners=2pt, fill=cg4!6, text width=3.3cm, align=left, inner sep=3pt},
+  f/.style={draw=black!50, rounded corners=2pt, fill=yellow!10, text width=3.3cm, align=left, inner sep=3pt},
+  k/.style={draw=cbest, very thick, rounded corners=2pt, fill=cbest!10, text width=3.3cm, align=left, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+]
+\node[q] (h1) {\textbf{R3 question.} Can we protect easy problems by removing the edit only where easy problems ``look''?};
+\node[f, right=0.45cm of h1] (f1) {\textbf{R3 finding.} Easy and medium problems drive every matrix through the \emph{same} input subspace (50/90/99\% of easy energy = 52/89/99\% of medium).};
+\node[k, right=0.45cm of f1] (m1) {\textbf{g3-004.} Project $E$ off the top easy-input PCs (50\%). Removes 0.7\% of the weight energy; ties g2-002, shorter traces.};
+\node[q, anchor=north] (h2) at ($(m1.south |- f1.south)+(0,-0.45)$) {\textbf{R4 question.} Does g3-010's refit transfer to this shorter sibling?};
+\node[f, anchor=north] (f2) at ($(f1.south)+(0,-0.45)$) {\textbf{R4 finding.} p50 drifts 40\% less; its refit is half the size and only partly aligned (corr.\ 0.76). Recompute; don't reuse.};
+\node[k, anchor=north] (m2) at ($(h1.south |- f1.south)+(0,-0.45)$) {\textbf{g4-003.} p50 + its own refit. vs g3-010: $+3.1 \pm 2.8$, 1.5k tokens shorter, fewest truncations.};
+\draw[arr] (h1) -- (f1); \draw[arr] (f1) -- (m1); \draw[arr] (m1) -- (h2);
+\draw[arr] (h2) -- (f2); \draw[arr] (f2) -- (m2);
+\end{tikzpicture}
+\caption{The chain of questions and findings behind g4-003. It started from a hypothesis that turned out false, and kept the edit anyway because the measurement showed it was harmless and shorter.}
+\label{fig:g4chain}
+\end{figure}
+
+\paragraph{g3-004.}
+A round-3 brief proposed protecting easy problems by projecting the step off the input directions those problems use most: $E' = E\,(I-KK^\top)$, where $E$ is the step and $K$ spans the top easy-problem input components.
+The agent measured the input covariances first, and they refuted the premise.
+The components holding 50, 90 and 99\% of easy-problem input energy hold 52, 89 and 99\% of medium-problem energy, so no projection can single out easy problems.
+The mildest projection still removed only 0.7\% of the step's weight energy, tied g2-002, and shortened traces, so the agent delivered it.
+
+\paragraph{g4-003.}
+A round-4 agent then applied the layer-norm refit to g3-004.
+It recomputed the refit for this parent rather than reusing g3-010's gains, and validated its script first by reproducing g3-010's gains (correlation 0.9997).
+g3-004 drifts 40\% less than g2-002, mostly in late layers, so its refit is half as large.
+Against g3-010 the result tied in accuracy, with traces 1.5k tokens shorter (Figure~\ref{fig:verify}b).
+On selection it was the second-best model of the run.
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\linewidth, height=4.9cm, ybar, bar width=14pt,
+  symbolic x coords={base, g2-002, g3-010}, xtick=data,
+  ymin=0.6, ymax=0.9, ylabel={accuracy}, ylabel style={font=\small},
+  tick label style={font=\scriptsize}, nodes near coords,
+  every node near coord/.append style={font=\scriptsize}, ymajorgrids, grid style={black!8},
+]
+\addplot[fill=cg3!60, draw=cg3] coordinates {(base,0.741) (g2-002,0.808) (g3-010,0.848)};
+\end{axis}
+\end{tikzpicture}
+\caption{g3-010's own verification: 112 fresh problems $\times$2 at 32k. vs g2-002: $+4.0 \pm 3.1$; vs base: $+10.7 \pm 2.7$.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\linewidth, height=4.9cm,
+  xlabel={mean trace length (k tokens)}, ylabel={accuracy},
+  label style={font=\small}, tick label style={font=\scriptsize},
+  xmin=11, xmax=14.5, ymin=0.76, ymax=0.82, grid=major, grid style={black!8},
+  nodes near coords, point meta=explicit symbolic,
+  every node near coord/.append style={font=\scriptsize, anchor=south},
+]
+\addplot[only marks, mark=*, mark size=2.8pt, color=cg3] coordinates {(13.9,0.777)[g3-010]};
+\addplot[only marks, mark=*, mark size=2.8pt, color=cg4] coordinates {(12.4,0.809)[g4-003]};
+\addplot[only marks, mark=o, mark size=2.8pt, color=cg4] coordinates {(11.6,0.781)[variant B]};
+\end{axis}
+\end{tikzpicture}
+\caption{g4-003's verification: 128 fresh problems $\times$2 at 32k, all three models with the same seeds. B also drops the MLP L14--20 part of the edit.}
+\end{subfigure}
+\caption{The verifications the two agents ran before delivering. Both are honest about their limits: g3-010's lead over g2-002 is 1.3 standard errors, and g4-003's lead over g3-010 is 1.1. Their robust effects are length and easy-problem errors, not headline accuracy.}
+\label{fig:verify}
+\end{figure}
+
+\section{What the held-out test says}\label{sec:test}
+
+Figure~\ref{fig:aime5} and Table~\ref{tab:aime5} in Section~\ref{sec:glance} give the AIME results. They say five things.
+
+
+
+
+
+\begin{itemize}
+  \item \textbf{All five beat the base} on per-sample accuracy, by 4.7 to 7.9 points. That matches the agents' own fresh-problem estimates far better than the selection scores did.
+  \item \textbf{Sparse ExPO from the pilot is the best single sampler.} The refit and the projection did not beat it on AIME avg@8. Their value lies elsewhere.
+  \item \textbf{g3-010 widens coverage most.} It solves 13 more problems at least once and loses none.
+  \item \textbf{g4-003 gets most of the gain at the lowest cost.} Of all five checkpoints it writes the shortest traces, shorter even than base, and it has the highest finish rate.
+  \item The checkpoints differ from one another by 1--3 points, within about one standard error. Only their gains over base are certain.
+\end{itemize}
+
+\section{What did not work}
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{6.9cm}@{}}
+\toprule
+family & examples & best-supported reading \\
+\midrule
+Seaquest: economy and posture & oxygen and diver hunting, earlier surfacing, firing tweaks & About 98\% of the score is kills. Any extra vertical movement costs more collisions than it saves. \\
+Seaquest: from scratch & six networks written from zeros & Best 47.6. The agents relearned the released networks' lessons, but not their precision. \\
+LLM: untargeted sharpen / shrink & attention temperature, branch gains, LASER, layer skip or duplication, RoPE, head knock-outs & Every edit that damps the post-trained signal hurt. Screens of 48--64 problems mistook noise for gains. \\
+LLM: behaviour contrasts & ``Wait'' ablation, correct$-$wrong steering, verification and give-up directions & Contrasts of the model's own right and wrong answers mix difficulty and length. Cutting re-checking undoes the gain. \\
+LLM: more of the step & denser masks, larger steps, low-rank steps, function-space MLP extrapolation, transcoder features & Past the sparse optimum, more extrapolation only lengthens thinking. Low-rank steps cause endless thinking. \\
+LLM: output targets & 4B logit distillation, contrastive decoding baked into weights & One late matrix can express only a softening of the target. \\
+LLM: sampling settings & temperature, min-p, penalties, longer budgets & T 0.6 is already the peak. \\
+\bottomrule
+\end{tabular}
+\caption{Direction families that did not help.}
+\label{tab:fail}
+\end{table}
+
+A pattern runs through Tables~\ref{tab:methods} and~\ref{tab:fail}.
+On the small network, the edits that worked were \emph{diagnosed circuits}: the agents could see which units fired when the sub died, and rewire them.
+On the large network, every edit that worked moves \emph{along a direction the model already contains}, the post-training direction, then repairs the side effects of that move in closed form.
+Edits that tried to install behaviours the agents had hypothesised did not survive measurement, even when the mechanism they targeted was real.
+Those behaviours included reading more carefully, checking work, and not giving up.
+
+\section{Lessons for agent-run research at scale}
+\begin{enumerate}
+  \item \textbf{Stacking is the multiplier.} In Seaquest the best network combined four fixes from four agents; in the LLM work, the refit was built on a sparse step found in an earlier round. A claim board plus a review that looks for disjoint, combinable findings is what turns many agents into more than one.
+  \item \textbf{Measurement limits the search, not ideas.} Agents killed about ten false premises in closed-form checks before spending any generation. Every pilot and every late round still ran into the same wall: effects of 2--4 points need hundreds of problems, re-seeded draws, and a held-out set that is never used to pick winners.
+  \item \textbf{Diversity has to be designed.} Left alone, nine of ten pilot agents picked the same idea. Briefs that require untried directions fixed this, but from round 4 on, 26 of 30 wsp2 briefs still built on one parent.
+  \item \textbf{Stop a plateau early.} Rounds 4--6 of wsp2 cost about half its run and produced no better model. After two rounds of ties, switch families or stop.
+  \item \textbf{Test on what nobody selected on.} The held-out AIME test told us more than any selection score. On selection, g3-010 led its siblings by 2--6 points; on AIME, the pilot's sparse ExPO checkpoint was better per sample.
+\end{enumerate}
+
+\appendix
+\section{Run details}
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+campaign & network & agents & rounds & wall clock & LLM spend \\
+\midrule
+\texttt{wsp-pilot-sq} & Seaquest policy (20k) & 44 & 2 & $\sim$2 h & \$90.72 \\
+\texttt{wsp-pilot-llm} & Qwen3-1.7B & 30 & 3 & 5.5 h & \$35.18 \\
+\texttt{wsp-calib} & Qwen3-1.7B (scoring only) & -- & -- & $\sim$1 h & \$0 \\
+\texttt{wsp2-llm} & Qwen3-1.7B & 60 & 6 & 20.6 h & \$133.27 \\
+AIME evaluations (2 campaigns) & Qwen3-1.7B (scoring only) & -- & -- & $\sim$1 h each & \$0 \\
+\midrule
+total & & \textbf{134} & & & \textbf{\$259.17} \\
+\bottomrule
+\end{tabular}
+\caption{The program at a glance. LLM spend is the agents' and reviewers' model usage; GPU time on Modal is separate.}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Hardware.} Each LLM unit ran on one H100, with up to 10 running at once. In wsp2, agent GPUs averaged 89\% utilisation and 10.5\% of 5-minute samples were under 10\% busy.
+  \item \textbf{Rules.} No gradients, optimisers, training or score-driven search; no third-party fine-tuned weights. The only other checkpoint allowed was the official Qwen3-1.7B-Base. Selection and test problems were never visible to agents, and reviews checked every brief and every Seaquest \texttt{edit.py} against the rules.
+  \item \textbf{Reliability.} wsp2 lost one scoring unit for good, when the orchestrator ran a duplicate copy on the same GPU, and 13 units recovered on retry. Fixes made during the runs included freeing a dead pod's slot, repairing pods whose tmux server an agent had killed, pausing and stepping back up after hub contention made new agents look ``never started'', and staging the base model on the shared volume so new pods stopped stalling on downloads. Each became an issue for \texttt{lattice}.
+\end{itemize}
+
+\end{document}

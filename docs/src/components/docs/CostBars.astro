@@ -1,0 +1,23 @@
+---
+// A month of tokens two ways: five Claude Max subscriptions used to their
+// limits, against the same tokens at API prices. Bars to scale.
+import Figure from "./Figure.astro";
+const rows = [
+  { label: "Five Claude Max subscriptions", value: 1000, note: "$1,000 a month", ours: true },
+  { label: "The same tokens at API prices", value: 63000, note: "about $63,000" },
+];
+const x0 = 240, w = 380;
+---
+
+<Figure caption="The same tokens for about 63 times less, enough for a thousand agents working in rounds.">
+  <svg class="lf-svg" viewBox="0 0 740 110" role="img" aria-label="Five Claude Max subscriptions cost 1,000 dollars a month; the same tokens at API prices cost about 63,000 dollars">
+    {rows.map((r, i) => (
+      <g class={r.ours ? "lf-row next" : "lf-row"}>
+        <text class="lf-title" x="20" y={36 + i * 44}>{r.label}</text>
+        <rect class="lf-track" x={x0} y={25 + i * 44} width={w} height="14" rx="7" />
+        <rect class="lf-fill" x={x0} y={25 + i * 44} width={Math.max(8, (r.value / 63000) * w)} height="14" rx="7" />
+        <text class="lf-sub" x={r.ours ? x0 + 18 : x0 + w + 10} y={36 + i * 44}>{r.note}</text>
+      </g>
+    ))}
+  </svg>
+</Figure>

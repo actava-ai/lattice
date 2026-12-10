@@ -1,0 +1,22 @@
+---
+// The harnesses agents run in, each with its logo and what runs it: on this
+// machine any of them; campaign units Claude Code or Codex.
+const harnesses = [
+  { name: "Claude Code", logo: "/logos/claude-code.svg", where: "grid, local agents, campaign units", mono: false },
+  { name: "Codex", logo: "/logos/codex.svg", where: "local agents, campaign units", mono: true },
+  { name: "Hermes Agent", logo: "/logos/hermes.svg", where: "local agents", mono: true },
+  { name: "Antigravity", logo: "/logos/antigravity.svg", where: "local agents", mono: false },
+  { name: "Mistral Vibe", logo: "/logos/vibe.svg", where: "local agents", mono: false },
+  { name: "Pi", logo: "/logos/pi.svg", where: "local agents", mono: false },
+  { name: "Copilot CLI", logo: "", where: "local agents", mono: false },
+];
+---
+
+<ul class="lf-harnesses not-content">
+  {harnesses.map((h) => (
+    <li>
+      {h.logo ? <img class={h.mono ? "mono" : ""} src={h.logo} alt="" width="28" height="28" /> : <span class="blank" aria-hidden="true" />}
+      <span><strong>{h.name}</strong><small>{h.where}</small></span>
+    </li>
+  ))}
+</ul>

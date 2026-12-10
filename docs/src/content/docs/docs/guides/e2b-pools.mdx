@@ -1,0 +1,60 @@
+---
+title: "E2B pools"
+description: "Run campaigns on your own E2B account: a key, a plan, a pool, and what differs from Modal."
+---
+
+A pool can run its sandboxes on E2B instead of Modal. It is the same `[pools.<name>]` section in `~/.config/lattice/config.toml` with `provider = "e2b"` and the plan your E2B team is on; campaigns, the grid and `lattice doctor` work as they do on Modal, except for the differences below. An E2B key cannot read its own plan's limits, so you name the plan and Lattice keeps the pool inside it.
+
+| Plan | Sandboxes at once | Longest a sandbox runs |
+|---|---|---|
+| Hobby | 10 | 1 hour |
+| Pro | 100 | 24 hours |
+
+## Add a pool
+
+1. Make an API key at `console.e2b.dev/?tab=keys`.
+2. Run `lattice setup campaigns` and choose **E2B**, then your plan, **Hobby** or **Pro**. Paste the key when it asks: it shows as dots, and once answered only its last four characters stay on screen. Lattice checks it with E2B and only then keeps it in `~/.lattice/e2b/key`, readable by you alone. Setup then asks the pool's name and how many sandboxes run at once, and writes the pool. If `E2B_API_KEY` is set, Lattice uses it instead of the file and asks for nothing.
+3. Sign in your own Claude account for campaign units: `lattice accounts add me` ([Accounts](/docs/guides/accounts/)).
+4. Check that the Linux build is where campaigns find it, `~/.lattice/pools`. A release install already put it there. A source build runs `make pool-binary`, again after every rebuild.
+
+The pool setup writes, or one you write yourself:
+
+```toml
+[pools.science]
+provider = "e2b"
+e2b_plan = "hobby"              # or "pro": the plan caps max, timeout and sandbox sizes
+profile = "claude"
+max = "10"                      # sandboxes at once, the hub one of them: at most the plan's
+# timeout = "1h"                # the longest a pod's sandbox runs: at most the plan's
+# cpu = "2"                     # vCPUs a sandbox, at most 8; memory at most 8192 MiB
+```
+
+A value above the plan's limit is lowered, with a line saying so. `lattice doctor` then shows the pool with its provider and plan (`science · E2B Hobby`) and where the key comes from (`E2B_API_KEY` or the file). Lattice never prints the key.
+
+## What differs from Modal
+
+| What | On E2B |
+|---|---|
+| The shared workspace | The pool's hub keeps `/lattice` on its own disk and serves it to the other sandboxes; each sandbox keeps a copy that syncs with the hub. A sandbox sees what others wrote at its next sync, as a Modal sandbox does at its next reload |
+| A sandbox's life | A sandbox ends about 30 minutes after Lattice stops using it: Lattice renews it while a campaign or pool command runs. A laptop asleep for longer loses its sandboxes, and `lattice campaign resume <id>` starts the lost work again |
+| Hobby's hour | Every sandbox, the hub's among them, ends an hour after it starts. A campaign on a Hobby pool warns as it starts, stops starting units at 55 minutes, stops what still runs at 58 and brings home what is done |
+| `lattice pool down` | Stops the hub too, and the files under `/lattice` go with it: copy what you need first with `lattice pool get`. A campaign's results are already home |
+| Sandbox size | On a team E2B does not let resize sandboxes (Hobby), every sandbox of the pool, the hub's too, has the pool's `worker_cpu` and `worker_memory`. A sandbox runs as many units at once as fit in its memory at `agent_mib` each (1100 MiB by default), so smaller sandboxes want a lower `agent_mib` |
+| GPUs | None: `gpu` and `worker_gpu` are refused |
+| `lattice pool attach` | Works, as on Modal |
+
+## A campaign on Hobby
+
+A campaign on a Hobby pool says so as it starts: "E2B Hobby runs each sandbox for at most an hour: this campaign stops starting units at 55 minutes and brings home what is done." The hour counts from when the pool's hub started, so a campaign started on a hub already running has less of it. At the end the campaign reads `stopped: E2B Hobby hour`, its results are on this machine as for any ended campaign, and the units it stopped are pending again without using a retry. `lattice campaign resume <id>` runs them in a new hour, on new sandboxes. The new hub starts empty, so the resume first puts the earlier hour's results and findings back on it from this machine: units that need the earlier units' work find it. Split a long campaign into parts that each fit an hour, or use Pro.
+
+## When the key fails
+
+`lattice setup campaigns` says why a key failed and offers to paste another or skip:
+
+| It says | Fix |
+|---|---|
+| E2B refused the key | Make a new key at `console.e2b.dev/?tab=keys` |
+| `E2B_API_KEY` is set and is used over a pasted key | Fix or unset the variable, then run setup again |
+| Could not reach E2B | Check the network; nothing was saved, and `Enter` tries the same key again |
+
+Units run with `--permission-mode bypassPermissions` here as on Modal: see [Modal pools](/docs/guides/modal-pools/#permissions).

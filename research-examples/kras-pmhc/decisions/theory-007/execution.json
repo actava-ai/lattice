@@ -1,0 +1,29 @@
+{
+  "status": "accepted",
+  "cost_usd": 0.91677,
+  "validation": {
+    "unit_id": "falsify-005",
+    "ok": true,
+    "errors": [],
+    "warnings": [
+      "inline.finding_not_in_body: M001",
+      "context.unknown@claims/C137: cell_type='HLA-A2 pMHC'",
+      "context.unknown@claims/C145: cell_type='HIV epitope RW8/RF10 variants on an HLA-B allele (allele not stated in abstract)'",
+      "context.unknown@claims/C146: cell_type='HIV RT peptide variant / class I MHC'",
+      "context.unknown@claims/C148: cell_type='HLA-A2 pMHC'",
+      "context.unknown@claims/C149: cell_type='HLA-A*0201 peptide complexes'",
+      "context.unknown@claims/C162: cell_type='colicin E2 DNase-Im2 (protein-protein)'",
+      "context.unknown@claims/C163: cell_type='colicin E2 DNase-Im2'",
+      "context.unknown@mechanisms/M001: cell_types='HLA-A*11:01'",
+      "leakage.authorized_seed: 1 pattern(s) present in this attempt's own seeded inputs, not treated as leakage: ['229cf6fa3a62']"
+    ],
+    "error_codes": {},
+    "records": {
+      "references": 6,
+      "claims": 7,
+      "mechanisms": 1,
+      "proposals": 0,
+      "falsification": 10
+    }
+  }
+}

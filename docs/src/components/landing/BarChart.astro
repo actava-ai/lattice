@@ -1,0 +1,30 @@
+---
+// A horizontal bar chart in the home page's style: labels left of the bars, `ours` rows in plum.
+interface Row { label: string; value: number; ours?: boolean }
+interface Props { rows: Row[]; max: number; ticks: number[]; unit?: string; aria: string; labelWidth?: number }
+const { rows, max, ticks, unit = "", aria, labelWidth = 150 } = Astro.props;
+const bx = labelWidth, bw = 450 - labelWidth, brow = 44, btop = 18;
+const x = (v: number) => bx + (v * bw) / max;
+---
+<svg class="bars" viewBox={`0 0 500 ${btop + rows.length * brow + 24}`} role="img" aria-label={aria}>
+  {ticks.map((t) => <g>
+    <line class="grid" x1={x(t)} x2={x(t)} y1={btop - 6} y2={btop + rows.length * brow - 10} />
+    <text class="tick" x={x(t)} y={btop + rows.length * brow + 10} text-anchor="middle">{t}{unit}</text>
+  </g>)}
+  {rows.map((r, k) => <g class={r.ours ? "ours" : undefined}>
+    <text class="label" x={bx - 14} y={btop + k * brow + 13} text-anchor="end">{r.label}</text>
+    <rect class="bar" x={bx} y={btop + k * brow + 3} width={Math.max(x(r.value) - bx, 2)} height="12" rx="6" />
+    <text class="value" x={x(r.value) + 8} y={btop + k * brow + 13}>{r.value.toFixed(1)}{unit}</text>
+  </g>)}
+</svg>
+
+<style>
+  .bars { font-family: var(--font-text); }
+  .grid { stroke: var(--line); stroke-width: 1; }
+  .tick { fill: var(--muted); font-size: 11px; }
+  .label { fill: var(--text); font-size: 12.5px; }
+  .value { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .bar { fill: var(--node); }
+  .ours .bar { fill: var(--plum); }
+  .ours .label, .ours .value { fill: var(--ink); }
+</style>

@@ -1,0 +1,8 @@
+source_published: "2026-07-10"     # GEO GSE337988 public; bioRxiv 10.64898/2026.07.10.737863 posted 2026-07-11
+source_description: Joint analysis of multiply perturbed cells improves statistical power and cost efficiency in Perturb-seq screens
+deny_patterns:
+  - "10.64898/2026.07.10.737863"
+  - "2026.07.10.737863"
+  - "GSE337988"
+  - "Joint analysis of multiply perturbed cells improves statistical power"
+  - "Genentech/PerturbMatch"

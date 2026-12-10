@@ -1,0 +1,204 @@
+// Package theme holds the colour palettes shared by the TUI and the tmux
+// chrome, and the one that is active.
+//
+// A palette is a set of roles, not a set of shades: Working, Waiting, Select
+// and the structural ladder (Base → Crust, Text → Overlay0) mean the same
+// thing in every theme, only the hex changes. Lane, the house brand, is the
+// default; `theme = "..."` under [defaults] in config.toml picks
+// another.
+//
+// From the brand comes the discipline too: colour means status, never
+// decoration, and at most one thing on screen is the accent. A new
+// colour or status must keep the contrast floors palettes_test.go checks.
+package theme
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
+
+// Default is the palette used when config.toml names none.
+const Default = "lane"
+
+// Swatch is a named colour.
+type Swatch struct{ Name, Hex string }
+
+// Palette is one theme: every role, filled. A role is a meaning, not a shade;
+// give a new status its own glyph in internal/ui before giving it its own
+// colour.
+type Palette struct {
+	Name  string // config.toml value, e.g. "neon-drive"
+	Label string // human name, e.g. "Neon Drive"
+
+	// Grounds, darkest last.
+	Base, Mantle, Crust          string
+	Surface0, Surface1, Surface2 string
+
+	// Inks, dimmest last.
+	Text, Subtext0, Overlay2, Overlay1, Overlay0 string
+
+	// Status roles.
+	Working string
+	// WorkingDim is the dim step of the running-subagent wave: a darker
+	// working colour, never grey, so it can't pass for a done dot.
+	WorkingDim string
+	Waiting    string
+	WaitingAlt string // second pulse frame for waiting tiles
+	Error      string
+	Stuck      string
+	Idle       string
+	Gone       string
+
+	// Select is the ▶ target slot and nothing else.
+	Select     string
+	Supervisor string
+
+	// Team is the ordered team colour palette. It leaves out
+	// the status colours and the select colour.
+	Team []Swatch
+}
+
+// Roles mirroring the active palette. They are variables, not constants, so
+// Load can swap the theme; anything that caches a colour (a lipgloss style, a
+// tmux format string) must either read them at render time or re-read them
+// from an OnChange hook.
+var (
+	Base       = lane.Base
+	Mantle     = lane.Mantle
+	Crust      = lane.Crust
+	Surface0   = lane.Surface0
+	Surface1   = lane.Surface1
+	Surface2   = lane.Surface2
+	Text       = lane.Text
+	Subtext0   = lane.Subtext0
+	Overlay2   = lane.Overlay2
+	Overlay1   = lane.Overlay1
+	Overlay0   = lane.Overlay0
+	Working    = lane.Working
+	WorkingDim = lane.WorkingDim
+	Waiting    = lane.Waiting
+	WaitingAlt = lane.WaitingAlt
+	Error      = lane.Error
+	Stuck      = lane.Stuck
+	Idle       = lane.Idle
+	Gone       = lane.Gone
+	Select     = lane.Select
+	Supervisor = lane.Supervisor
+	Muted      = lane.Overlay1
+
+	// TeamPalette is the active palette's team colours.
+	TeamPalette = lane.Team
+)
+
+var active = lane
+
+var hooks []func()
+
+// OnChange registers a function to run whenever the active palette changes,
+// and runs it once now. A package that caches a derived value (a lipgloss
+// style, a tmux format string) registers here from its init.
+func OnChange(f func()) {
+	hooks = append(hooks, f)
+	f()
+}
+
+// Active returns the palette in use.
+func Active() Palette { return active }
+
+// Names lists the palette names, the default first and the rest sorted.
+func Names() []string {
+	out := []string{Default}
+	for n := range palettes {
+		if n != Default {
+			out = append(out, n)
+		}
+	}
+	sort.Strings(out[1:])
+	return out
+}
+
+// Get returns the named palette, for drawing one that is not active (the
+// overview's theme picker shows each theme's swatches).
+func Get(name string) (Palette, bool) {
+	p, ok := palettes[name]
+	return p, ok
+}
+
+// Load makes the named palette active. "" means the default. An unknown name
+// is an error: a typo must not silently leave the theme unchanged.
+func Load(name string) error {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if name == "" {
+		name = Default
+	}
+	p, ok := palettes[name]
+	if !ok {
+		return fmt.Errorf("unknown theme %q: pick one of %s", name, strings.Join(Names(), ", "))
+	}
+	apply(p)
+	return nil
+}
+
+func apply(p Palette) {
+	active = p
+	Base, Mantle, Crust = p.Base, p.Mantle, p.Crust
+	Surface0, Surface1, Surface2 = p.Surface0, p.Surface1, p.Surface2
+	Text, Subtext0 = p.Text, p.Subtext0
+	Overlay2, Overlay1, Overlay0 = p.Overlay2, p.Overlay1, p.Overlay0
+	Working, WorkingDim = p.Working, p.WorkingDim
+	Waiting, WaitingAlt = p.Waiting, p.WaitingAlt
+	Error, Stuck = p.Error, p.Stuck
+	Idle, Gone = p.Idle, p.Gone
+	Select, Supervisor = p.Select, p.Supervisor
+	Muted = p.Overlay1
+	TeamPalette = p.Team
+	for _, f := range hooks {
+		f()
+	}
+}
+
+// Status returns the colour for an agent status; unknown statuses get Idle.
+func (p Palette) Status(st string) string {
+	switch st {
+	case "working":
+		return p.Working
+	case "waiting":
+		return p.Waiting
+	case "error":
+		return p.Error
+	case "stuck":
+		return p.Stuck
+	case "gone":
+		return p.Gone
+	}
+	return p.Idle
+}
+
+// Status returns the active palette's colour for an agent status.
+func Status(st string) string { return active.Status(st) }
+
+// TeamHex returns the active palette's hex for a team colour name, or "".
+func TeamHex(name string) string {
+	for _, sw := range TeamPalette {
+		if strings.EqualFold(sw.Name, name) {
+			return sw.Hex
+		}
+	}
+	return ""
+}
+
+// AdmiralColor is the colour of an admiral's colour slot:
+// slot 0 (main) is the supervisor colour, slots 1 and 2 are the last
+// team-palette swatches but one and two, so no admiral shares a status
+// colour or Select.
+func AdmiralColor(slot int) string {
+	n := len(TeamPalette)
+	switch {
+	case slot <= 0 || n < 6:
+		return Supervisor
+	case slot == 1:
+		return TeamPalette[5].Hex
+	}
+	return TeamPalette[4].Hex
+}

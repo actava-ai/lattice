@@ -1,0 +1,16 @@
+  Current   Sessions   Issues   Pull requests   Gists
+                                                                        ┃
+ ○ Asking user  Waiting for response                                    ┃
+                                                                        ┃
+ ~/git/lattice         [⎇ main]                   Session: 100.00 AIC used
+────────────────────────────────────────────────────────────────────────
+ Copilot needs information.
+ Which branch should I merge into?
+
+ ❯ main
+   publish
+
+ ↑/↓ select · enter accept · tab next · ctrl+d decline · esc cancel
+────────────────────────────────────────────────────────────────────────
+ Autopilot · Allow All · / commands · space hold to record
+ctx ███░░░░░ 39% (77k/200k)  pool ████░░░░ 54% (6.6/12G)

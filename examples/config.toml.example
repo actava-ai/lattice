@@ -1,0 +1,318 @@
+# lattice local preferences — EXAMPLE
+#
+# Copy to ~/.config/lattice/config.toml (or $XDG_CONFIG_HOME/lattice/config.toml,
+# or point $LATTICE_CONFIG at it). The real file lives outside the repo and is
+# never committed: it holds your opinionated defaults, not the project's.
+#
+# Everything here is optional. With no file at all, lattice spawns agents in
+# whatever mode the tool itself defaults to.
+
+[defaults]
+# TUI colour palette: "lane" (the default, the house
+# brand), "catppuccin", "stealth", "neon-drive", "phosphor" or "graphite", or
+# one of 20 VS Code themes such as "shades-of-purple", "dracula" or
+# "github-light" (see THEMES.md). An unknown name stops lattice rather
+# than falling back silently. Resolved at start-up: change it and run
+# `lattice up` again — the tmux chrome is re-set and the overview pane restarts,
+# agents keep running.
+# theme = "lane"
+# Motion: `lattice up` draws the lattice mark in with
+# a short animation (any key skips it), a light walks the header's "lattice"
+# every 30 s, and the lattice mark flows behind the overview's tiles (z pauses
+# it). false keeps both still (reduced motion); so do NO_COLOR and
+# LATTICE_NO_ANIM. The banner is also off in CI, inside tmux and when the
+# output is not a terminal.
+# animation = true
+# Tool profile for lattice_spawn and lattice_squad_spawn calls that name none
+# (see `lattice profiles`). Unset: claude-copilot, whatever tool the admiral runs.
+# Re-read on every spawn. The spawn reply always names the profile and model.
+# profile = "claude-copilot"
+# Starting mode, looked up in the profile's mode_args / mode_keys.
+# "" (or omitted) leaves the tool alone. An unknown mode is logged and ignored.
+# "auto" is defined by every built-in profile and means "run every tool call
+# without asking", in that tool's own words: Copilot --allow-all --autopilot,
+# Claude Code --permission-mode bypassPermissions, agy
+# --dangerously-skip-permissions, vibe --auto-approve.
+# WARNING: with mode = "auto" every agent runs every command unattended.
+mode = ""
+# Press Enter after a pasted first prompt. Setting this to false also turns off
+# launch-time delivery (`copilot -i <prompt>` submits the prompt itself), so the
+# prompt is pasted into the input box and left there for you.
+auto_submit = true
+# How long to wait for the tool's TUI to start accepting input before pasting
+# anyway. Spawn polls the pane rather than sleeping a fixed amount. Spawn blocks
+# for up to this long, including the lattice_spawn MCP call, so keep it modest.
+ready_timeout = "15s"
+# Close an agent when it reports done (lattice_report) and left no work of its
+# own: no new or changed uncommitted files since spawn, no new worktree, no
+# commits unmerged into main/master. Dirs outside git close. Never removes the
+# worktree or branch.
+# auto_close_done = false
+# With auto_close_done: also close a done agent idle this long once the check
+# passes (e.g. after the admiral merged its branch). Off when unset.
+# auto_close_idle = "15m"
+# An agent whose process exits cleanly (/exit) closes at once. One that crashes
+# (non-zero exit or a signal) is reported to the admiral and closed after this
+# long: "0" closes at once, "off" never. Its dir and session stay on disk.
+# dead_pane_grace = "5m"
+# An agent counts as stuck when the same error banner shows twice in a row, or
+# when it is working and its screen has not changed for this long. A stuck
+# agent goes red and the admiral is told once; nothing is paused or killed.
+# "off" (or "0") turns off the no-progress half; the same-error half stays on.
+# stuck_after = "10m"
+# What else to do with a stuck agent: "none" (the default, just tell the
+# admiral) or "interrupt", which also sends one Escape to its pane.
+# stuck_action = "none"
+# playbook = true  # prepend the lattice worker playbook to the first prompt
+# Give each agent spawned into a git repo its own worktree, <repo>.wt/<name> on
+# branch lattice/<name>, and run it there instead of in your checkout, so parallel
+# agents don't fight over one index. `lattice spawn
+# --no-worktree` (or worktree=false on lattice_spawn) skips it for one spawn.
+# Closing an agent never removes the worktree or the branch.
+# worktree = true
+# How lattice runs an agent: "tmux" (the tool's own screen) or "acp" (the tool's
+# ACP server under lattice acp-host; copilot, claude-copilot, agy, hermes, claude and fake).
+# Unset, every profile that runs copilot, agy or hermes (claude-copilot too) uses acp
+# and the rest tmux (since v1.0.0). "tmux" here
+# restores the v0 behaviour for every profile; per profile under
+# [profile.<name>]. `lattice spawn --driver` wins. Claude is opt-in:
+# [defaults] never moves it to acp, only [profile.<name>] or --driver does
+#.
+# driver = "tmux"
+# [profile.claude-personal]
+# driver = "acp"
+# Before an agent starts, write its dir into the tool's own trust store so it
+# never stops on "Do you trust this folder?" (Claude's ~/.claude.json or the
+# profile's CLAUDE_CONFIG_DIR, Copilot's trustedFolders, vibe's
+# trusted_folders.toml), and answer the dialog on screen for a tool lattice
+# cannot pre-mark, like agy. false: you get the prompt.
+# auto_trust = true
+# A Claude agent in a lattice worktree gets blockWritesOutsideWorkingDirectories
+# in its --settings, with <repo>.wt/ as the one extra dir: its file tools
+# cannot write the main checkout, home or other repos. Shell, MCP and hooks
+# are not covered. false: no fence.
+# fence_writes = true
+# Workers start without your global MCP servers (Copilot's
+# ~/.copilot/mcp-config.json, Claude's ~/.claude.json): their tools would be
+# sent with every call. Name the ones a worker should keep.
+# keep_mcp = ["github"]
+# Added to every agent pane's environment (spawn and adopt), over the profile's
+# own env. [profile.<name>] env keys override these one by one. Keeps parallel
+# builds and tests from each taking every core.
+# PATH is reserved: lattice sets it (~/.local/bin + your PATH) and ignores it here.
+# env = { GOFLAGS = "-p=4", GOMAXPROCS = "4" }
+# At most this many agents work at once; further spawns queue and the overview
+# TUI starts them as slots free. 0 = no cap. Lattice-wide, [defaults] only.
+# Re-read on every use: change it and a running lattice picks it up.
+# max_working = 4
+# Which agents may message each other without asking.
+# "team": the same team, or the same repo (any worktree) when neither has a team.
+#         Other pairs ask, and you or the target agent decide. Teams can be
+#         different clients or private projects; this keeps messages inside one.
+# "open": every agent may message every other.
+# "ask":  every pair asks first, teammates too.
+# Every message is logged (`lattice access log`), and `lattice access revoke A B`
+# still stops any pair. Lattice-wide, [defaults] only; takes effect at once.
+# agent_mail = "team"
+# Tell an agent's owner (admiral or squad leader), once per agent, to hand its
+# work to a fresh agent after this many context compactions or this many AI
+# credits (Copilot agents). Agents that compacted cost
+# about ten times as much. 0 turns a threshold off. [defaults] only.
+# recycle_compactions = 1
+# recycle_aic = 500
+
+# An agent's question or blocked report that has waited on you longer than this
+# wakes its owner once more: "[lattice] <name> has waited 2h on the user: ...".
+# Once per report; "0" turns it off. Read live.
+# [reports]
+# resurface_after = "2h"
+
+# The cheap model behind `lattice peek --summary` and MCP lattice_peek summary=true
+#. It shells out to a CLI you already have signed in, so
+# lattice never holds an API key. Defaults: Copilot CLI, Haiku 5.5, one call per
+# agent per 30s, 45s timeout. About 6k input tokens and 5s per call: the
+# default args strip the CLI's instructions and tools, which is most of that. Summaries are only ever made on request, cached
+# under the hash of the screen they came from, and fail open.
+# [summary]
+# enabled = true
+# model = "claude-haiku-5.5"
+# command = "copilot"
+# {prompt} and {model} are replaced; without {prompt} the prompt goes on stdin,
+# so `claude` works too: command = "claude", args = ["-p", "{prompt}", "--model", "{model}"]
+# args = ["-p", "{prompt}", "--model", "{model}", "--silent", "--no-custom-instructions", "--available-tools", "none", "--disable-builtin-mcps", "--log-level", "none", "--no-color"]
+# min_interval = "30s"   # at most one model call per agent per interval ("0" = no limit)
+# timeout = "45s"
+# The instructions sent before the agent's name, board status, task, last message
+# and screen. One line; write \n for a line break. The reply is still cut to 5
+# lines and cleaned of markdown. Default (shortened): "You are reading the
+# terminal screen of one AI coding agent in a lattice. Write at most 5 short lines..."
+# prompt = "Say in one line what this agent is doing and what it waits for."
+
+[profile.copilot]
+# WARNING: "autopilot" for Copilot launches `--allow-all --autopilot`.
+# The agent then runs every tool call without asking. Opt in deliberately.
+# (`--autopilot` on its own opens a blocking permission dialog, which is why
+# --allow-all is part of the mode.)
+mode = "autopilot"
+extra_args = ["--reasoning-effort", "high"]
+# Agents run the profile's default_model (Opus) unless a --model here or the
+# spawn's --model names another (extra_args = ["--model", "claude-opus-4.8"]);
+# `lattice models copilot` lists what the tool offers.
+# native_binary = true starts Copilot's native binary directly instead of the
+# Node launcher on PATH (about 65 MB less per agent, tmux and ACP). It SKIPS
+# the launcher's version pick and auto-update: agents run whatever binary npm
+# last installed until `npm install -g @github/copilot`. Default off; if the
+# binary can't be found lattice logs it and starts the launcher.
+# native_binary = true
+
+[profile.claude]
+# "accept-edits", "plan" or "bypass" -> claude --permission-mode ...
+mode = "accept-edits"
+
+# A [profile.<name>] section is also a third override layer for tool profiles,
+# after the built-ins and ~/.lattice/tools.toml. It accepts every tools.toml key,
+# so you can define a new profile without touching the repo.
+# A section that neither names an existing profile nor sets `command` is ignored
+# with a warning — a typo like [profile.coplot] cannot create a dead profile.
+[profile.my-copilot]
+command = "copilot"
+args = ["--model", "claude-opus-5"]
+patterns = "copilot"
+# family = "copilot"   # tool-side behaviour; defaults to patterns
+mode = "autopilot"
+# mode_args / mode_keys are inline tables of SPACE-SEPARATED strings, not of
+# arrays: lattice's TOML subset types an inline table as string -> string and
+# splits each value on whitespace. Limitation: an argument that itself contains
+# a space cannot be written this way; put it in `args` or `extra_args`.
+mode_args = { autopilot = "--allow-all --autopilot", plan = "--plan" }
+# context_args has the same shape, keyed by effort level (light, standard,
+# pro, leader), and is added at spawn and wake. The built-in Copilot
+# profiles exclude built-in tools lattice agents don't use; setting it here
+# replaces that whole table, e.g. to also drop skills for light agents:
+# context_args = { light = "--excluded-tools sql session_store_sql task skill --disable-builtin-mcps" }
+
+# The RAM guard. When free memory (MemAvailable) falls
+# under min_free, lattice parks the longest-idle agent -- never a pinned,
+# working, waiting or prompted one -- at most one per check_every, tells the
+# admiral, and queues new spawns until memory comes back. Reversible:
+# `lattice wake <name>` resumes a parked agent where it stopped.
+# These keys are re-read on every use, so a running lattice retunes at once.
+[memory]
+# guard = false          # switch the guard off entirely (default: on)
+# min_free = "4GB"       # park below this much free memory (B/KB/MB/GB/TB)
+# check_every = "30s"    # at most one park per interval, across all processes
+# park_idle = "10m"      # also park an agent idle this long, memory or not (default: off)
+# Per agent: its own processes, not the builds and tests it runs.
+# agent_max = "8GB"      # park an agent above this RSS + swap, whatever its status (default: RAM/4, at least 2GB; "off")
+# agent_max_cpu = "2"    # park an idle agent burning more cores than this for 5 min (default: 2; "off")
+
+# Where `lattice exec -- <cmd>` runs builds and tests: an ssh
+# destination with the toolchain and rsync. Unset: lattice exec runs locally.
+# [exec]
+# host = "buildbox"      # user@host or a ~/.ssh/config alias
+# root = "lattice-exec"    # remote dir, under the remote home, for worktree copies
+
+# Agent pools in Modal sandboxes over a shared volume:
+# `lattice pool spawn <pool> <name> -n 100`, `lattice campaign run <file>`. A pool
+# with no section runs on these defaults. Modal sign-in is the SDK's own
+# (`modal setup`, or MODAL_TOKEN_ID/MODAL_TOKEN_SECRET).
+# [pools.science]
+# profile = "claude"        # what agents run: claude (bypassPermissions, as a non-root user) or fake
+# image = "node:22-bookworm-slim"   # claude's default, with Python 3 (numpy, scipy); tmux, git and the agent user are added
+# setup = ["RUN npm install -g @anthropic-ai/claude-code"]   # Dockerfile lines on the image; setting it replaces the default lines (Python, Claude Code)
+# secrets = ["github"]      # Modal Secret names for what is not a Claude login (a git token, a data key). Claude cells use your own `lattice accounts`; a Claude token here is cleared in every cell
+# cpu = "1"
+# memory = "2048"           # MiB per sandbox
+# timeout = "12h"           # sandbox lifetime, at most 24h
+# per_sandbox = "1"         # agents per sandbox (8 packs 10,000 agents into 1,250 sandboxes)
+# max = "100"               # sandboxes at once (Modal Starter allows 100 containers, Team 5,000)
+# volume = "lattice-shared"   # the shared filesystem, mounted at /lattice
+# app = "lattice-pool"        # one Modal app for every pool: the workspace limits deployed apps
+# A campaign's worker pods: many agents each, admitted by memory.
+# worker_cpu = "2"
+# worker_memory = "16384"   # MiB per worker pod; an agent's tree peaked at ~1.1 GiB (p90, measured)
+# worker_slots = "32"       # agents per worker pod at most; memory decides below it
+# worker_gpu = "H100"       # a GPU for each worker pod (Modal form: H100, A100-80GB, H100:2);
+#                           # with it, worker_slots defaults to the GPU count and local_agents to off
+# gpu = "H100"              # a GPU for each of the pool's own sandboxes (lattice pool spawn)
+# agent_mib = "1100"        # expected agent size until the campaign has measured its own
+# max_running = "300"       # attempts at once across every box (a login's rate limit); unset: none
+# The laptop as one more box: units run here as claude -p under your own
+# login, unsandboxed (bypassPermissions as you), never while macOS reports
+# memory pressure. On by default; a campaign's `local` key overrides it.
+# local_agents = "auto"     # auto (default: memory, up to cores less two), off, or a count
+# local_reserve_mib = "4096" # memory kept free for you
+#
+# A pool on Daytona v2 instead of Modal: a key from app.daytona.com/dashboard/keys
+# in DAYTONA_API_KEY, or the file `lattice setup campaigns` writes. The other keys
+# mean the same; cpu counts cores as on Modal (in Daytona's half-core steps,
+# rounded up), max (sandboxes at once, the hub one of them), sizes and timeout
+# are lowered to the organization's limits, and gpu/worker_gpu are refused
+# (a GPU sandbox cannot attach a volume on Daytona).
+# [pools.daytona]
+# provider = "daytona"      # modal (default), daytona or e2b
+# max = "100"               # Daytona Starter runs 100 sandboxes at once, the hub one of them
+# volume = "lattice-shared"   # a Daytona bucket volume, made when missing
+# secrets = ["github"]      # Daytona project secrets, by name
+# region = "us"             # a Daytona region
+#
+# A pool on E2B: a key from console.e2b.dev/?tab=keys in E2B_API_KEY, or the
+# file `lattice setup campaigns` writes. An E2B key cannot read its own plan,
+# so e2b_plan names it; max, timeout and sizes are lowered to the plan's
+# limits, and gpu/worker_gpu are refused. The hub serves the shared
+# workspace. On hobby every sandbox ends after an hour, so a campaign stops
+# starting units at 55 minutes and brings home what is done.
+# [pools.e2b]
+# provider = "e2b"
+# e2b_plan = "hobby"        # hobby (10 sandboxes, 1 hour each) or pro (100, 24 hours)
+# max = "10"                # sandboxes at once, the hub one of them
+
+# Companion CLIs lattice calls: cass, gh, rsync, ssh, summary,
+# clipboard, terminal. `lattice doctor` lists each with what is off without it;
+# lattice never installs one. Lookup: the tool's env variable (LATTICE_CASS,
+# LATTICE_TERMINAL) > path here > PATH. path = "auto" (default), "off", or a
+# binary, optionally with arguments. Other keys belong to the adapter.
+# [integrations.cass]
+# path = "off"           # switch session search off
+# [integrations.terminal]
+# path = "kitty --single-instance"
+# [integrations.graphify]   # code graph for agents
+# path = "auto"            # auto (PATH) | off | /path/to/graphify
+# build = "merge"          # merge: rebuild after lattice merge | manual: lattice graph only
+#
+# graphify's MCP server is not passed by lattice. To give agents its tools, add
+# it to your own MCP config (it reads $GRAPHIFY_OUT/graph.json, which lattice
+# sets for agents in a repo with a graph), e.g. Claude ~/.claude.json:
+#   "mcpServers": { "graphify": { "command": "graphify-mcp" } }
+# and keep it for workers in [defaults]: keep_mcp = ["graphify"]
+
+# An extension compiled in with a build tag reads its own settings from
+# [ext.<name>]; a default build has none and ignores the section.
+# Keys are the extension's; a value starting with ~/ is under your home.
+# [ext.example]
+# dir = "~/notes"
+
+# The admiral's tool profile when nothing else picks one.
+# Order: lattice --admiral-profile > $LATTICE_ADMIRAL_PROFILE > last choice
+# (Alt-P / lattice admiral profile NAME) > this > copilot.
+# [admiral]
+# profile = "claude-personal"
+# max = 3                # admirals on one lattice, main included; at most 3
+# tools = "lattice"        # lattice: the lattice tools only; standard: a Claude admiral also has
+#                        # Claude Code's shell, file and search tools, CLAUDE.md and memory
+
+# `lattice spend --today`: $ spent today per profile at
+# list price, and the share of the monthly Copilot AI-credit allowance used.
+# Defaults: a Copilot Enterprise seat (3,900 AI credits a month; Business
+# 1900, Pro 1500, Pro+ 7000) and Anthropic list prices in USD per million
+# tokens.
+# [usage]
+# copilot_month_aic = 3900
+# price_opus = { input = 5, output = 25, cache_read = 0.5, cache_write = 6.25 }
+
+# How big a squad a leader may run, and how deep the hierarchy goes
+#. max_depth = 1 means a leader's own agents cannot lead.
+# 0 means no limit. Read live: a change applies without restarting lattice.
+# [squad]
+# max_members = 4
+# max_depth = 1

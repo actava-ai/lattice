@@ -1,0 +1,49 @@
+# Release build. Run by .github/workflows/release.yml; locally:
+#   goreleaser release --snapshot --clean
+version: 2
+
+project_name: lattice
+
+builds:
+  - id: lattice
+    main: ./cmd/lattice
+    binary: lattice
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version=v{{ .Version }}
+
+# Raw binaries, named as install.sh asks for them.
+archives:
+  - formats: [binary]
+    name_template: "lattice-{{ .Os }}-{{ .Arch }}"
+
+checksum:
+  name_template: SHA256SUMS
+  algorithm: sha256
+
+snapshot:
+  version_template: "{{ .Version }}-snapshot-{{ .ShortCommit }}"
+
+# The release body is CHANGELOG.md's top section, passed as --release-notes
+# (scripts/release-notes.sh). Don't set changelog.disable: it skips the whole
+# changelog pipe, --release-notes included, and the body comes out empty.
+changelog:
+  use: git
+
+release:
+  github:
+    owner: actava-ai
+    name: lattice
+  name_template: "{{ .Tag }}"
+  # A draft until the workflow has attested every asset: a release nobody can
+  # see yet is the only kind that may still fail. A second try replaces it.
+  draft: true
+  replace_existing_draft: true
+  # The one-line installer, attached so a release carries the script that
+  # installs it.
+  extra_files:
+    - glob: ./install.sh

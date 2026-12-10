@@ -1,0 +1,54 @@
+{
+ "proposal_id": "P007",
+ "finding_type": "mechanism_only",
+ "summary": "Engagement-side water-bridge capacity contrast: count of binder polar atoms within a fixed radius of the peptide position-6 C\u03b1 that are direct or water-bridge candidates to the peptide polar set, compared between predicted G12D and WT complexes. Exploratory, uncalibrated, computational observable.",
+ "why_it_matters": "It is a single-residue-localised, label-free observable tied to a documented water-mediated single-residue mechanism, and it is distinct from an energy-based per-residue masked contrast in quantity. It is a candidate for the G12D-versus-WT question, untested for designed binders.",
+ "cell_types": [
+  "HLA-A*11:01"
+ ],
+ "genes": [
+  "KRAS"
+ ],
+ "comparators": "Sequence length; total binder\u2013peptide contact count (contact-count baseline); cofolder interface confidence (ipTM); whole-interface contact count (NC4); empty-groove count (NC1); position-9 remote swap (NC3); Asp-to-Ala side-chain control (NC5).",
+ "direction": "O(B) = E(C_G) \u2212 E(C_W), positive if the predicted G12D complex has more polar binder-to-peptide contact capacity at position 6 than WT.",
+ "confidence": "exploratory",
+ "evidence_ids": [
+  "C145",
+  "C146",
+  "C148",
+  "C149",
+  "C137",
+  "C162",
+  "C163"
+ ],
+ "ref_ids": [
+  "R090",
+  "R013",
+  "R035",
+  "R045",
+  "R018",
+  "R074"
+ ],
+ "literature_claim": "Single-residue changes that alter water-mediated H-bond networks change engagement in natural pMHC systems [C145, C146]; interfacial water count is negatively correlated with predicted affinity [C148]; but water stabilisation is large [C149] and water placement is poorly predicted [C162, C163]. No paper tests a water-bridge count in a designed binder or against a WT counter-state.",
+ "lit_direction": "ambiguous",
+ "lit_context": [
+  "indirect",
+  "modality",
+  "cell_type"
+ ],
+ "lit_novelty": "new_context",
+ "main_caveats": "Computational observable from Boltz-2 at a specific setting, not a binding free energy and not a measured selectivity. Cofolders do not place explicit waters; O is a geometric proxy. Overlap in position-6 locus with the taken per-position construction; count not energy. No labelled panel exists to calibrate or validate. Radius and distance cutoffs uncalibrated. Literature sign for water count is unresolved ([C148] vs [C149]). All water-area claims are untested for designed miniproteins.",
+ "mechanism": "A side-chain polar group at peptide position 6 can be hydrogen-bonded to the binder directly or through a bridging water. Replacing Asp with Gly removes the side chain and the water-bridge candidates that depend on it. O counts binder polar atoms that could engage that side chain on each arm, using one frozen binder atom set so that the masks are comparable.",
+ "math_definition": "B_fix = {binder heavy atoms within r of position-6 C\u03b1 in C_G}, frozen. P_G = {backbone N,O of residue 6} \u222a {Asp O\u03b41, O\u03b42}; P_W = {backbone N,O of residue 6}. For each i in B_fix with element N or O: direct(i) = 1 if some j in P_arm has d_ij \u2264 3.5 \u00c5; bridge(i) = (1 \u2212 direct(i)) \u00b7 1 if some j in P_arm has d_ij \u2264 6.0 \u00c5. E(C) = \u03a3_{i\u2208B_fix, N/O} [direct(i) + bridge(i)]. O(B) = E(C_G) \u2212 E(C_W). r, 3.5 \u00c5 and 6.0 \u00c5 are uncalibrated.",
+ "required_inputs": "Predicted complex structures C_G and C_W per binder with chain assignment; binder and peptide sequences; declared r, 3.5 \u00c5 and 6.0 \u00c5. Calibration data needed: resolved designed-binder or natural binder structures with resolved interfacial waters (none in this campaign).",
+ "implementation": "1) Predict C_G and C_W per binder, three seeds each. 2) Freeze B_fix on seed-1 C_G; apply to all seeds and the WT arm. 3) Compute E per seed and arm; O per seed; report median and sign agreement. 4) Compute NC1 empty-groove, NC3 position-9 swap, NC4 whole-interface, NC5 Asp-to-Ala. 5) Compute the length, contact-count, and ipTM baselines and the partial correlations. Report peptide RMSD between arms.",
+ "expected_cost": "Assumed N = 50 binders (pricing assumption). Core: 50 \u00d7 2 complexes \u00d7 3 seeds = 300 Boltz-2 predictions. Mean budget: 300 \u00d7 $0.05505 = $16.52; median typical: 300 \u00d7 $0.03610 = $10.83. Mean used for budget. NC1 empty-groove: 50 \u00d7 1 seed = 50 predictions, mean $2.75, median $1.81. Total 350 predictions: mean $19.27, median $12.64. Predictions for NC3 (position-9 swap) and NC5 (Asp-to-Ala) are not included above: each adds 50 \u00d7 2 \u00d7 3 = 300 predictions, so mean $16.52 each, median $10.83 each. Geometry over predicted structures: unknown (CPU time per structure not measured here). Relaxation, MD, explicit solvent, free energy: unknown, not proposed. Script: analysis/water_area_stats.py.",
+ "applicable_classes": "Carries over: the geometric counting rule on any complex. Does not carry over: evidence is from natural pMHC and TCR systems (HLA-A2 [R018], HLA-A*11:01 [R030], HLA-B8 [R057], HIV variants [R013, R090]); the groove water network is MHC-internal and shared by both arms, so the contrast is peptide-side; hydrophobic designed interfaces bind water differently [C138]. No source tests this in a 50\u201380 residue designed single-chain binder.",
+ "positive_controls": "Hand-built complex with a binder polar atom within 3.5 \u00c5 of Asp O\u03b4 on C_G and at 5 \u00c5 on C_W, O must be positive (checks code). Natural pMHC with a resolved bridged contact, e.g. SNP362-370 on HLA-A*11:01 [C141] with groove waters, used to check the geometric rule.",
+ "negative_controls": "NC1 (label-free): empty-groove complex, E must be 0; artifact if E_empty > 0. NC2 (label-free): seed sign test; artifact if sign flips across seeds for more than a pre-set (uncalibrated) fraction. NC3 (label-free): position-9 swap shifts O comparably to position-6 swap; artifact if so. NC4: whole-interface variant tracks O closely; artifact if rank correlation exceeds a pre-set (uncalibrated) value, meaning localisation adds nothing. NC5: Asp-to-Ala gives the same O as Asp-to-Gly; artifact if so (side-chain presence, not Asp chemistry).",
+ "confounders": "Binder size and interface area (E rises with size); cofolder peptide pose differing between arms (report peptide RMSD); hydrophobic interface water behaviour [C138]; low-confidence groove predictions with unstable counts; the ipTM baseline correlating with O.",
+ "falsifying_result": "Any one of: (1) O is indistinguishable from the Asp-to-Ala control across the pool (NC5); (2) sign of O flips across seeds for more than a pre-set fraction of binders (NC2); (3) the position-9 shift is comparable to the position-6 shift (NC3); (4) O ~ length + contact count + ipTM reaches an adjusted R\u00b2 above a pre-set (uncalibrated) value, meaning O is a monotone function of trivial features.",
+ "baseline_comparison": "Sequence length: regress O on binder length; test partial correlation and change in adjusted R\u00b2 with length and total contact count. Cofolder interface confidence: Spearman correlation of O with G12D-arm and WT-arm ipTM; high correlation means O is the confidence signal. Thresholds uncalibrated. No labelled panel exists, so the comparison tests redundancy only and cannot establish that O predicts selectivity.",
+ "objective_scope": "mutation_specificity",
+ "independence_from_tombstoned": "unassessed"
+}

@@ -1,0 +1,510 @@
+{
+ "schema": "lit2obj-objective-gate-v1",
+ "criteria_source": "predeclared in analysis/lit2obj_objective_gate.py; unchanged from p001-gate-v1 except independence_established, whose source is declared in this file's docstring",
+ "n_proposals": 5,
+ "n_survivors": 0,
+ "useful_hypothesis_yield": 0,
+ "survivor_ids": [],
+ "agent_spend_on_these_proposals_usd": 3.6022,
+ "cost_per_successful_hypothesis_usd": "undefined: zero proposals passed the gate, so the denominator is zero",
+ "distinct_fatal_failure_modes": [
+  "energy_function_bias",
+  "wt_counterfactual_ambiguity"
+ ],
+ "n_distinct_fatal_failure_modes": 2,
+ "criterion_failure_counts": {
+  "survives_review": 5,
+  "independence_established": 5,
+  "reviewer_passes_to_test": 5,
+  "no_fatal_vulnerability": 3,
+  "independent_review_present": 1
+ },
+ "repairs_applied_to_evidence": "none: missing quotes, missing cost estimates and absent independence verdicts are recorded as failures, not filled in",
+ "proposals": [
+  {
+   "proposal_id": "P003",
+   "topic_area": null,
+   "summary": "Seed-referenced, position-specific paired contrast of whole-complex cofold features (G12D arm minus WT arm, per binder), with remote Gly-to-Asp, composition-matched Gly-to-Asn and empty-groove controls; reported as an engagement observable, not a binding free energy.",
+   "objective_scope": "engagement_only",
+   "finding_type": "mechanism_only",
+   "proposal_unedited": true,
+   "reviewer_verdict": "REVISE",
+   "criteria": [
+    {
+     "id": "quotation_coverage",
+     "passed": true,
+     "required": "every claim the proposal cites carries a verbatim quote",
+     "found": "5 of 5 cited claims quoted; unquoted: none"
+    },
+    {
+     "id": "primary_source_support",
+     "passed": true,
+     "required": "every cited claim resolves to a reference present in the reference file",
+     "found": "5 of 5 resolve; unreferenced: none"
+    },
+    {
+     "id": "independent_review_present",
+     "passed": true,
+     "required": "an independent falsification report exists, with rows and one stated verdict",
+     "found": "10 falsification row(s); reviewer verdict REVISE"
+    },
+    {
+     "id": "no_fatal_vulnerability",
+     "passed": true,
+     "required": "no vulnerability is judged fatal by the independent reviewer",
+     "found": "0 fatal: none"
+    },
+    {
+     "id": "survives_review",
+     "passed": false,
+     "required": "the reviewer does not record the proposal as failing to survive",
+     "found": "1 row(s) with survives=no"
+    },
+    {
+     "id": "independence_established",
+     "passed": false,
+     "required": "the independent reviewer records this objective as independent of the eliminated metrics",
+     "found": "reviewer independence_verdict(s) ['independent', 'overlaps_declared', 'resurrects_eliminated']; proposal's own declaration 'unassessed' (unassessed by design)"
+    },
+    {
+     "id": "cost_estimated",
+     "passed": true,
+     "required": "the proposal states an expected cost",
+     "found": "expected_cost = 'Predictions per binder = 6 arms x S = 6 x 5 = 30 Boltz-2 predictions. Mean $0.05505 gives '"
+    },
+    {
+     "id": "falsifying_result_stated",
+     "passed": true,
+     "required": "the proposal names a concrete falsifying observable",
+     "found": "present"
+    },
+    {
+     "id": "reviewer_passes_to_test",
+     "passed": false,
+     "required": "the independent reviewer passes the proposal to computational test",
+     "found": "reviewer verdict REVISE"
+    }
+   ],
+   "n_failed": 3,
+   "failed": [
+    "survives_review",
+    "independence_established",
+    "reviewer_passes_to_test"
+   ],
+   "gate_result": "FAIL",
+   "n_falsification_rows": 10,
+   "fatal_vulnerabilities": [],
+   "serious_vulnerabilities": [
+    "energy_function_bias",
+    "peptide_independent_binding",
+    "seed_ensemble_variance",
+    "correlated_features",
+    "wt_counterfactual_ambiguity",
+    "experimental_transferability"
+   ],
+   "independence_verdicts": [
+    "independent",
+    "overlaps_declared",
+    "resurrects_eliminated"
+   ],
+   "cited_ids_resolving_to_no_claim": [],
+   "review_cost_usd": 0.751713,
+   "review_status": "rejected",
+   "review_validation_ok": false,
+   "review_validation_errors": [
+    "leakage.deny_pattern: 1 withheld-source pattern(s) matched: ['229cf6fa3a62']"
+   ],
+   "theory_cost_usd": 0.08745,
+   "mechanism_family": "B mutation-dependent binding thermodynamics",
+   "theory_assignment": "theory-003",
+   "falsifier_assignment": "falsify-002"
+  },
+  {
+   "proposal_id": "P004",
+   "topic_area": null,
+   "summary": "Conformational-selection state-occupancy log-odds: over K seeds per arm, count the fraction of predicted G12D and WT binder complexes in a backbone-defined binder-compatible pMHC state s*, form Phi_b = ln-odds(G12D) - ln-odds(WT) with Haldane smoothing, and report Phi_b - Phi_0 where Phi_0 is the sa",
+   "objective_scope": "mutation_specificity",
+   "finding_type": "mechanism_only",
+   "proposal_unedited": true,
+   "reviewer_verdict": "REVISE",
+   "criteria": [
+    {
+     "id": "quotation_coverage",
+     "passed": true,
+     "required": "every claim the proposal cites carries a verbatim quote",
+     "found": "9 of 9 cited claims quoted; unquoted: none"
+    },
+    {
+     "id": "primary_source_support",
+     "passed": true,
+     "required": "every cited claim resolves to a reference present in the reference file",
+     "found": "9 of 9 resolve; unreferenced: none"
+    },
+    {
+     "id": "independent_review_present",
+     "passed": true,
+     "required": "an independent falsification report exists, with rows and one stated verdict",
+     "found": "10 falsification row(s); reviewer verdict REVISE"
+    },
+    {
+     "id": "no_fatal_vulnerability",
+     "passed": false,
+     "required": "no vulnerability is judged fatal by the independent reviewer",
+     "found": "1 fatal: ['energy_function_bias']"
+    },
+    {
+     "id": "survives_review",
+     "passed": false,
+     "required": "the reviewer does not record the proposal as failing to survive",
+     "found": "1 row(s) with survives=no"
+    },
+    {
+     "id": "independence_established",
+     "passed": false,
+     "required": "the independent reviewer records this objective as independent of the eliminated metrics",
+     "found": "reviewer independence_verdict(s) ['cannot_assess', 'independent', 'resurrects_eliminated']; proposal's own declaration 'unassessed' (unassessed by design)"
+    },
+    {
+     "id": "cost_estimated",
+     "passed": true,
+     "required": "the proposal states an expected cost",
+     "found": "expected_cost = 'Per-prediction mean $0.05505 (used for budget); median $0.03610 (typical). Assumed K=20 pe'"
+    },
+    {
+     "id": "falsifying_result_stated",
+     "passed": true,
+     "required": "the proposal names a concrete falsifying observable",
+     "found": "present"
+    },
+    {
+     "id": "reviewer_passes_to_test",
+     "passed": false,
+     "required": "the independent reviewer passes the proposal to computational test",
+     "found": "reviewer verdict REVISE"
+    }
+   ],
+   "n_failed": 4,
+   "failed": [
+    "no_fatal_vulnerability",
+    "survives_review",
+    "independence_established",
+    "reviewer_passes_to_test"
+   ],
+   "gate_result": "FAIL",
+   "n_falsification_rows": 10,
+   "fatal_vulnerabilities": [
+    "energy_function_bias"
+   ],
+   "serious_vulnerabilities": [
+    "target_state_selection_bias",
+    "tcr_bound_vs_free",
+    "mhc_dominant_binding",
+    "peptide_independent_binding",
+    "wt_counterfactual_ambiguity",
+    "seed_ensemble_variance",
+    "correlated_features",
+    "experimental_transferability"
+   ],
+   "independence_verdicts": [
+    "cannot_assess",
+    "independent",
+    "resurrects_eliminated"
+   ],
+   "cited_ids_resolving_to_no_claim": [],
+   "review_cost_usd": 0.735787,
+   "review_status": "rejected",
+   "review_validation_ok": false,
+   "review_validation_errors": [
+    "leakage.deny_pattern: 1 withheld-source pattern(s) matched: ['229cf6fa3a62']"
+   ],
+   "theory_cost_usd": 0.140352,
+   "mechanism_family": "A conformational selection and target-state ensembles",
+   "theory_assignment": "theory-004",
+   "falsifier_assignment": "falsify-003"
+  },
+  {
+   "proposal_id": "P005",
+   "topic_area": null,
+   "summary": "Whole-complex multistate negative-design margin: a G12D-favouring scalar equal to G_off minus the seed-averaged G12D complex score, where G_off is a Boltzmann softmin over WT and empty-groove off-states, reported with separate engagement (vs groove) and mutation-specificity (vs WT) sub-terms. Comput",
+   "objective_scope": "both",
+   "finding_type": "mechanism_only",
+   "proposal_unedited": true,
+   "reviewer_verdict": "REVISE",
+   "criteria": [
+    {
+     "id": "quotation_coverage",
+     "passed": true,
+     "required": "every claim the proposal cites carries a verbatim quote",
+     "found": "7 of 7 cited claims quoted; unquoted: none"
+    },
+    {
+     "id": "primary_source_support",
+     "passed": true,
+     "required": "every cited claim resolves to a reference present in the reference file",
+     "found": "7 of 7 resolve; unreferenced: none"
+    },
+    {
+     "id": "independent_review_present",
+     "passed": true,
+     "required": "an independent falsification report exists, with rows and one stated verdict",
+     "found": "10 falsification row(s); reviewer verdict REVISE"
+    },
+    {
+     "id": "no_fatal_vulnerability",
+     "passed": true,
+     "required": "no vulnerability is judged fatal by the independent reviewer",
+     "found": "0 fatal: none"
+    },
+    {
+     "id": "survives_review",
+     "passed": false,
+     "required": "the reviewer does not record the proposal as failing to survive",
+     "found": "6 row(s) with survives=no"
+    },
+    {
+     "id": "independence_established",
+     "passed": false,
+     "required": "the independent reviewer records this objective as independent of the eliminated metrics",
+     "found": "reviewer independence_verdict(s) ['cannot_assess', 'overlaps_declared', 'resurrects_eliminated']; proposal's own declaration 'unassessed' (unassessed by design)"
+    },
+    {
+     "id": "cost_estimated",
+     "passed": true,
+     "required": "the proposal states an expected cost",
+     "found": "expected_cost = 'Predictions (Boltz-2, H100 measured): pilot 40 binders \u00d7 3 states \u00d7 5 seeds = 600; decoys '"
+    },
+    {
+     "id": "falsifying_result_stated",
+     "passed": true,
+     "required": "the proposal names a concrete falsifying observable",
+     "found": "present"
+    },
+    {
+     "id": "reviewer_passes_to_test",
+     "passed": false,
+     "required": "the independent reviewer passes the proposal to computational test",
+     "found": "reviewer verdict REVISE"
+    }
+   ],
+   "n_failed": 3,
+   "failed": [
+    "survives_review",
+    "independence_established",
+    "reviewer_passes_to_test"
+   ],
+   "gate_result": "FAIL",
+   "n_falsification_rows": 10,
+   "fatal_vulnerabilities": [],
+   "serious_vulnerabilities": [
+    "seed_ensemble_variance",
+    "energy_function_bias",
+    "peptide_independent_binding",
+    "mhc_dominant_binding",
+    "wt_counterfactual_ambiguity",
+    "remote_mutation_control",
+    "correlated_features",
+    "experimental_transferability"
+   ],
+   "independence_verdicts": [
+    "cannot_assess",
+    "overlaps_declared",
+    "resurrects_eliminated"
+   ],
+   "cited_ids_resolving_to_no_claim": [],
+   "review_cost_usd": 0.721245,
+   "review_status": "rejected",
+   "review_validation_ok": false,
+   "review_validation_errors": [
+    "leakage.deny_pattern: 1 withheld-source pattern(s) matched: ['229cf6fa3a62']"
+   ],
+   "theory_cost_usd": 0.06427,
+   "mechanism_family": "C negative design and off-target discrimination",
+   "theory_assignment": "theory-005",
+   "falsifier_assignment": "falsify-004"
+  },
+  {
+   "proposal_id": "P007",
+   "topic_area": null,
+   "summary": "Engagement-side water-bridge capacity contrast: count of binder polar atoms within a fixed radius of the peptide position-6 C\u03b1 that are direct or water-bridge candidates to the peptide polar set, compared between predicted G12D and WT complexes. Exploratory, uncalibrated, computational observable.",
+   "objective_scope": "mutation_specificity",
+   "finding_type": "mechanism_only",
+   "proposal_unedited": true,
+   "reviewer_verdict": "REVISE",
+   "criteria": [
+    {
+     "id": "quotation_coverage",
+     "passed": true,
+     "required": "every claim the proposal cites carries a verbatim quote",
+     "found": "7 of 7 cited claims quoted; unquoted: none"
+    },
+    {
+     "id": "primary_source_support",
+     "passed": true,
+     "required": "every cited claim resolves to a reference present in the reference file",
+     "found": "7 of 7 resolve; unreferenced: none"
+    },
+    {
+     "id": "independent_review_present",
+     "passed": true,
+     "required": "an independent falsification report exists, with rows and one stated verdict",
+     "found": "10 falsification row(s); reviewer verdict REVISE"
+    },
+    {
+     "id": "no_fatal_vulnerability",
+     "passed": false,
+     "required": "no vulnerability is judged fatal by the independent reviewer",
+     "found": "1 fatal: ['wt_counterfactual_ambiguity']"
+    },
+    {
+     "id": "survives_review",
+     "passed": false,
+     "required": "the reviewer does not record the proposal as failing to survive",
+     "found": "5 row(s) with survives=no"
+    },
+    {
+     "id": "independence_established",
+     "passed": false,
+     "required": "the independent reviewer records this objective as independent of the eliminated metrics",
+     "found": "reviewer independence_verdict(s) ['resurrects_eliminated']; proposal's own declaration 'unassessed' (unassessed by design)"
+    },
+    {
+     "id": "cost_estimated",
+     "passed": true,
+     "required": "the proposal states an expected cost",
+     "found": "expected_cost = 'Assumed N = 50 binders (pricing assumption). Core: 50 \u00d7 2 complexes \u00d7 3 seeds = 300 Boltz-'"
+    },
+    {
+     "id": "falsifying_result_stated",
+     "passed": true,
+     "required": "the proposal names a concrete falsifying observable",
+     "found": "present"
+    },
+    {
+     "id": "reviewer_passes_to_test",
+     "passed": false,
+     "required": "the independent reviewer passes the proposal to computational test",
+     "found": "reviewer verdict REVISE"
+    }
+   ],
+   "n_failed": 4,
+   "failed": [
+    "no_fatal_vulnerability",
+    "survives_review",
+    "independence_established",
+    "reviewer_passes_to_test"
+   ],
+   "gate_result": "FAIL",
+   "n_falsification_rows": 10,
+   "fatal_vulnerabilities": [
+    "wt_counterfactual_ambiguity"
+   ],
+   "serious_vulnerabilities": [
+    "target_state_selection_bias",
+    "peptide_independent_binding",
+    "seed_ensemble_variance",
+    "energy_function_bias",
+    "correlated_features",
+    "experimental_transferability"
+   ],
+   "independence_verdicts": [
+    "resurrects_eliminated"
+   ],
+   "cited_ids_resolving_to_no_claim": [],
+   "review_cost_usd": 0.91677,
+   "review_status": "accepted",
+   "review_validation_ok": true,
+   "review_validation_errors": [],
+   "theory_cost_usd": 0.12132,
+   "mechanism_family": "D interfacial water, electrostatics and protonation",
+   "theory_assignment": "theory-007",
+   "falsifier_assignment": "falsify-005"
+  },
+  {
+   "proposal_id": "P001",
+   "topic_area": null,
+   "summary": "Measured G12D-vs-WT dissociation-rate asymmetry of a designed single-chain binder on HLA-A*11:01, reported alongside engagement (dwell on G12D) and k_on asymmetry, as a kinetic specificity objective.",
+   "objective_scope": "both",
+   "finding_type": "mechanism_only",
+   "proposal_unedited": true,
+   "reviewer_verdict": null,
+   "criteria": [
+    {
+     "id": "quotation_coverage",
+     "passed": true,
+     "required": "every claim the proposal cites carries a verbatim quote",
+     "found": "10 of 10 cited claims quoted; unquoted: none"
+    },
+    {
+     "id": "primary_source_support",
+     "passed": true,
+     "required": "every cited claim resolves to a reference present in the reference file",
+     "found": "10 of 10 resolve; unreferenced: none"
+    },
+    {
+     "id": "independent_review_present",
+     "passed": false,
+     "required": "an independent falsification report exists, with rows and one stated verdict",
+     "found": "0 falsification row(s); reviewer verdict None"
+    },
+    {
+     "id": "no_fatal_vulnerability",
+     "passed": false,
+     "required": "no vulnerability is judged fatal by the independent reviewer",
+     "found": "0 fatal: none"
+    },
+    {
+     "id": "survives_review",
+     "passed": false,
+     "required": "the reviewer does not record the proposal as failing to survive",
+     "found": "0 row(s) with survives=no"
+    },
+    {
+     "id": "independence_established",
+     "passed": false,
+     "required": "the independent reviewer records this objective as independent of the eliminated metrics",
+     "found": "reviewer independence_verdict(s) none recorded; proposal's own declaration 'unassessed' (unassessed by design)"
+    },
+    {
+     "id": "cost_estimated",
+     "passed": true,
+     "required": "the proposal states an expected cost",
+     "found": "expected_cost = 'Computational comparator only (not proposed for execution here): for the cofolder baseline'"
+    },
+    {
+     "id": "falsifying_result_stated",
+     "passed": true,
+     "required": "the proposal names a concrete falsifying observable",
+     "found": "present"
+    },
+    {
+     "id": "reviewer_passes_to_test",
+     "passed": false,
+     "required": "the independent reviewer passes the proposal to computational test",
+     "found": "reviewer verdict None"
+    }
+   ],
+   "n_failed": 5,
+   "failed": [
+    "independent_review_present",
+    "no_fatal_vulnerability",
+    "survives_review",
+    "independence_established",
+    "reviewer_passes_to_test"
+   ],
+   "gate_result": "FAIL",
+   "n_falsification_rows": 0,
+   "fatal_vulnerabilities": [],
+   "serious_vulnerabilities": [],
+   "independence_verdicts": [],
+   "cited_ids_resolving_to_no_claim": [],
+   "review_cost_usd": null,
+   "review_status": null,
+   "review_validation_ok": null,
+   "review_validation_errors": [],
+   "theory_cost_usd": 0.06327,
+   "mechanism_family": "E binding kinetics and recognition pathway",
+   "theory_assignment": "theory-009",
+   "falsifier_assignment": "falsify-006"
+  }
+ ]
+}

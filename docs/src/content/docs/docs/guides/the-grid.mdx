@@ -1,0 +1,127 @@
+---
+title: "The grid"
+description: "Read a running campaign in the grid, and every key and mouse action it takes."
+---
+
+import GridAnatomy from "../../../../components/docs/GridAnatomy.astro";
+
+The grid is one tmux window: your own Claude Code on the left, the dashboard on the right. The dashboard's home shows this session's campaigns as sites of a lattice and a tile for your local agents that are still running (ended ones stay in `lattice ls`); `Enter` on a campaign opens it. Nothing on the screen blinks or moves.
+
+<GridAnatomy />
+
+## Keys
+
+| Key | Does |
+|---|---|
+| `Alt+←` `Alt+→` | Switch between Claude and the dashboard (`Alt+z` zooms one) |
+| `?` | Every key that works where you are, and the campaign's time limits and pause rules |
+| `←↑↓→`, `Enter`, `Esc` | Move between cells, open one (its state, summary and whole step log), go back; in a campaign `↓` from a band's last row goes on to the band below, `↑` to the one above |
+| `[`, `]` | In a campaign, go to a unit the selected unit needs, or one that needs it, the most urgent first (failed, waiting, retrying, then the newest ended); again for the next. A filter that hides it goes, as `Esc` would take it |
+| `↑↓`, `Space`, `b`, `g`, `G` | Scroll an open unit or the report; in the findings, `↑↓` `g` `G` move in the list and `Space` `b` scroll the selected finding |
+| `p`, `a` | Peek at an agent's screen; go to a local agent's pane, where `Alt-g` brings you back to the grid as you left it |
+| `n` | Jump to the next failed, flagged or waiting unit |
+| `Tab`, `f`, `/` | Open the Results (the findings), only flagged ones, search; on the home, `/` searches the campaigns by name, id or headline |
+| `e` | On the home, show the campaigns from before this session too, under `Earlier`; again for this session only |
+| `t` | Run a failed unit, or one without a result, once more, with an optional note; on a selected line of the Failed list, every unit it stands for |
+| `r` | Refresh now |
+| `A` | The accounts: state, quota and the fix; `r` there reads the quota again |
+| `R` | Read a campaign's report |
+| `g` | What's new in lattice, on the dashboard's map (in the findings and on a page, `g` goes to the top) |
+| `Alt-q` (or `q` in the dashboard), `Alt-d` | Close the grid (asks first); detach and keep it |
+
+The bar at the foot of a campaign names only the keys that matter where you are: `Enter open · n next ✖ ★ ● · Tab results · [ ] needs, needed by · R report · ? keys · q leave grid`, with `Esc show all` first while only some units are shown and `t retry` on a unit that can run again; `[ ]` shows only when the campaign has a bond, `R report` only when there is a report. `?` opens the Keys page: the keys that work in the place you opened it from (the map, the findings, a unit, the report or the accounts), then the campaign's time limits and pause rules; a key that does nothing there is not listed, and pressing it says why on the bar for a moment (`R: no report here`). `Esc`, `q` or `?` goes back. The bars of an open unit, the report, the accounts and the findings end with `? keys` too; a page says how far it is scrolled at the right end of its bar.
+
+The header's right side says the most urgent thing on the dashboard's home and in the local agents' view, as the legend says it: `✖ 1 error`, else `● 2 waiting`, `⧗ 1 stuck`, `► 3 working`, or `○ idle`.
+
+The mouse works too: click a cell or a finding to select it and again to open it, click a key in the help bar, click a card, a legend item or a band's header to show only its units (again or `Esc` for all), click a bond's words to go to the band it needs, scroll with the wheel, drag a border to resize. Drag over text to copy it.
+
+## Header and progress
+
+The title names the campaign and where it runs: `Campaign c1203  pool science, 3 worker pods`. Under it a running campaign answers three questions: how far, how much and when.
+
+Under 160 columns that is a progress bar and three facts: `37 of 47 done, 5 running`, the money (`$71.30 of $150`, or `$71.30 spent` when the campaign has no budget) and `ends about 16:20`, an estimate from the last 10 minutes. A pane too narrow for one line puts the money and the end time on a second. When the campaign is heading past its budget, the money says so in the waiting colour: `$71.30 of $150, heading for $163`.
+
+At 160 columns or more the same numbers are cards: Done, Running, Failed, Spend and Ends. The Spend card's bottom border says the cost of a unit (`$1.93 a unit`) and the Ends card's says the pace (`6 units in 10 min`); on a narrower screen `lattice campaign status <id>` prints both (`cost: $1.93 a unit`, and `pace: 6 units in 10 min` while the campaign runs). A click on `37 of 47 done`, on `5 running` or on a card shows only those units.
+
+The legend under the map is the one place that counts units by state: failed, waiting, flagged, retrying, working, recovered, done, skipped, queued and without a result. A click on one of its items shows only those units. On a narrow pane it takes as many lines as it needs and never leaves a state out. Units that ended without a result also have a `No result` card after `Failed` on a wide screen.
+
+The header says when the campaign is paused or held to a cap (`12 at once (cap 24, halved after a rate limit)`), and which accounts run fewer units after a rate limit (`acct2 halved after a rate limit`). A note too long to sit beside the title goes on lines of its own under the header.
+
+Under the progress line, or under the cards, one line says the state of your accounts. One account is named, with its tightest quota window: `accounts  ● work 12/20, week 71% used   A details`. Several are counted, and one is named only when it needs a look: parked, resting, slowed, running on this machine only, or with a window at 80% or more. Those come first, the one that needs you most first: `accounts  ○ acct7 resting until 18:05  ● acct4 3, week 92% used  ● 8 ok   A details`. When all are fine the line says which is used the most: `accounts  ● 4 ok, most used: work, week 71% used   A details`. On a narrow pane it names as many of those as fit and counts the others by state, those at 80% or more apart from the rest: `accounts  ○ acct7 resting until 18:05  ● 1 near its limit  ● 8 ok`, and narrower still `accounts  ○ 1 resting  ● 1 near its limit  ● 8 ok`. A click on the line, or `A`, opens the accounts, where each window has a bar; nothing is read until you press `r` ([Accounts](/docs/guides/accounts/#quota)).
+
+After the state, `updated 14s ago` shows only when the view has fallen behind by three refreshes or more.
+
+A campaign that had ended and runs again, after a retry, is read live again in the view you have open. If the view cannot reach the pool it says `this view could not reconnect: cells are as last read, r tries again` under the title (`view not reconnected, r tries again` on a narrow pane); the campaign itself runs on.
+
+## The strip of units at work
+
+While the campaign runs, a strip of tiles above the map holds the units waiting, then working, each with the end of its agent's screen, and one last tile counting the units retrying. A click on a unit's tile selects it and a second opens it; a click on the retrying tile shows only those units. When nothing is working, the strip says so on one dim line and keeps its place, so the map does not move.
+
+## The map
+
+Below the strip the campaign is a lattice one level down: a band for each group of units (each `[unit.<group>]` of the campaign file), top to bottom from the inputs to the units nothing builds on. Groups of one unit at the same depth share one band (`layer 2`).
+
+Each band has a dim header with its numbers: `research · n = 9 · succeeded 9/9 (95% CI 70–100%) · ★ 31 · $11.84 · Δt 5m`. The interval shows from five units that ended; under 80 columns the header keeps n, `★` and the money. A band that needs a band further up says so at its end: `also needs prep`.
+
+A bond joins a band to the band above it that it needs, in words: a bus under a band of many and a stem, `│ synthesis needs all 9 research`; under a band of one unit the stem alone, `│ every assay needs prep`; a need on some units of a group says how many, `│ 3 of report need 5 of 12 fit`; units of a merged band that need different units say how many between them, `│ units of layer 2 need data (3 between them)`. Under 80 columns the bond is a rail at the left, `└── synthesis needs all 9 research`. Bonds join groups, never units, so 5000 units in three groups draw two bonds. They are dim; the selected unit's band's bonds are in the text colour. The legend says what a bond means while one is drawn. A pane too short for every band, or a campaign of many small groups, shows the units as one band, and the legend says `3 layers: a unit's needs are in its record` (bands of one depth are one layer).
+
+The units sit in their bands in one mode for the whole map, the biggest in which every band fits: a tile each, a line each, a row each (a unit of `items` by its number and item, `020 ledger`), a chip or a square each, or a square for several. A tile has the unit's name in its top border with its state's mark, its result inside and `★N · Δt · $` (its findings, how long its latest attempt ran and what it spent) in its bottom border; the selected tile is the heavy box. A band of one unit is a wide tile, or a line, never a lone square. A done unit's result is its flagged finding, else its newest, else the first line of its `summary.md`.
+
+Under the legend is the selected unit's record: its state, `attempt 1 of 3`, how long it ran, what it spent, what it needs and how that went (`needs 9 research, all done`) and its findings; then why it failed and which line of the Failed list holds it, or its result when the map does not show it, or the files it wrote. Under 80 columns the record is one line.
+
+| Mark | Unit |
+|---|---|
+| `►` | Working |
+| `■` | Done |
+| `▷` | Its agent ended a turn and waits on background work it started, shown from its processes: `python train.py, 340% CPU, GPU 92%` (on Modal) |
+| `⧗ stalled` | Its agent has waited between turns for 5 minutes with nothing running under it. It stands in the strip beside the waiting units, `n` stops at it, and the Claude that started the campaign is told once. |
+| `□ no result` | It ended well but left no Markdown file in its folder; the legend counts it while the campaign runs (`□ 2 ended without a result`, and a `No result` card on a wide screen), and the ended campaign's summary after how many succeeded (`succeeded 45/46 (98%, 95% CI 89–100%), 2 without a result`). A unit that ran again is judged by its latest attempt. |
+| `⌂` | It runs on this machine |
+
+A running unit says how long it has run after its state, and against its time limit when it has one: `► fit-005   working  41m of 2h`. Past the limit the time takes the waiting colour and, on a tile, the place of the state (`2h12m of 2h`). A narrow tile drops `of 2h` first, then the state word, then the time, and cuts the name last.
+
+On Modal, a running unit with processes under its agent says what they use in its tile's bottom border, such as `3 processes, 340% CPU, GPU 92%`, whatever its screen shows. A narrow tile keeps the GPU longest; a tile without a border and a line per unit leave it out. A `▷` unit says it in its line, and in the border only when its tile shows the agent's screen instead.
+
+A queued unit says what it waits for: the units it needs (`needs 7 of 44 units`), an account after one turned it away, or a slot. Once the campaign has ended, a unit it never ran says why, `not run: 6 of its 40 needs failed, and on_fail is stop`, and the legend counts it as `not run`, not queued.
+
+## Opening a unit
+
+`Enter` opens a unit: its state line (state, attempt and failures, spend, box, account, how old its log is) stays under the title while the log follows and scrolls, with a line under it for a running unit (`41m of 2h. Under it now: python train.py, 3 processes, 340% CPU, GPU 92%`), then its summary so far and findings. `p` peeks at its agent's screen and says when it took it. `t` on a failed unit, or one without a result, asks for a note, which you may leave empty, and runs it once more.
+
+## Results
+
+Under the map the findings are the Results table, one line a unit, flagged first, then newest: `Results · 36 findings from 10 units · ★ first, then newest   Tab results`. Its columns are `★`, the unit, `n` (the unit's findings, withdrawn ones too), when, and the finding that stands for the unit; under 80 columns it keeps the unit and the finding, and its last line says how many more units `Tab` reads. `Tab`, or a click on a line, opens the Results page with the same columns. `Enter` lists a unit's other findings under it, a withdrawn one dim and led by its status, and `Esc` folds them away, while `f` and `/` list single findings. On the page, `h` shows a finding's history, `x` asks why and dismisses an open finding of a running campaign (or, on a dismissed one, puts it back), and ⚠ marks a blocker.
+
+A finding that no longer stands (an earlier attempt's, retracted or dismissed) is listed after the rest, dimmed, with why. A blocker no longer stands once its unit ends done; the finding then says the unit's state now.
+
+## The Failed list
+
+The Failed list gives one line to each cause, most first: an account's limit by its kind, account and reset (`5-hour limit · acct3, resets 04:20`), anything else by its message without the numbers, paths, times and unit names that differ. A line says how many units and names the first (`12 units: 5-hour limit · acct3, resets 04:20`, `2 units ended without a result`); `1-6`, `Enter` on a selected line or a second click shows only those units, and an opened unit still shows its whole message. When units ended without a result, the list is headed `Failed or no result` and has one line for them, always its last: with six causes or more it shows five and that line, and more causes when the screen has rows to spare. Each line shows the key that opens it, `1-6`, and that last line always has one.
+
+`t` on a selected line that stands for several units asks once, `retry 70 units with no result, note (optional):` or `retry 12 units that failed the same way, note (optional):`, and `Enter` runs them all again. A line is selected by a click, or while its key shows only its units. One line says what happened: `70 units queued again`, or `68 units queued again, 2 could not be:` with why, when some had moved on.
+
+## Ended campaigns
+
+An ended campaign shows one summary, as a line of a lab notebook: `n = 10 · succeeded 10/10 (95% CI 72–100%) · ★ 36 · $13.52 of $40.00 · $1.35 a unit · Δt 6m · 09:58`. It says how many of the units that ended succeeded, with a 95% Wilson interval once five ended (and how many left no result or were skipped), its findings, the cost and a unit, how long it ran and when it ended. It stays on one line: a narrow pane leaves out the end time first, then the cost a unit, then the budget, then says the interval short (`succeeded 34/40 (71–93%)`); only a pane too narrow even for that wraps it at its dots, and no word of it is cut. Under it one line holds the report's title, `▤ ANT: next-week forecast   R report`, and `R` reads it all; with no report the line says why, such as `▤ no report: verify, the unit that combines the others, did not run`. A campaign that has ended is read from disk, so it starts no sandbox.
+
+## The home
+
+The home reads as a lattice: each campaign of this session is a site on it, the most urgent first, then the newest. Its header says the session in numbers, leaving out what is zero: `This session · since 00:18 · 3 campaigns · n = 99 units · ★ 5 · $71`. On a narrow pane `since` goes first, then the units.
+
+With few campaigns each one is a tile, read as an element in a periodic table is:
+
+| Where | Shows |
+|---|---|
+| Top left | n, the units the campaign plans |
+| Top right | `✖2` failed units (only when some failed), `★4` findings (once it has ended: a running campaign keeps them on its pool) |
+| Middle | Its name: the campaign file's `name`, else its id |
+| Bottom | Its state's glyph, done of n, and what it spent |
+| Under it | Its pool |
+
+A line between two tiles side by side, a bond, means they run on the same pool; nothing else joins tiles. The selected tile is the heavy box. Your local agents, while any run, are one more tile, first. With more campaigns, or under 70 columns, the home falls back to a line, a row or a glyph each.
+
+Under the map is the selected campaign's record, like a line of a lab notebook: its id, state, pool and n, the units done, working, queued and failed while it runs (`Δt` how long it ran once it ended); then how many units succeeded with a 95% Wilson interval once five ended, `succeeded 9/11 (82%, 95% CI 52–95%)` (the percentage left out when all succeeded), its findings, its spend of its budget and, once it ended, a unit; then its newest flagged finding, else its report's headline; then its progress bar. "Succeeded" counts units that ended done, not whether the work found what it looked for. Under 80 columns the record is one line.
+
+A session with no campaigns shows an empty lattice and three example asks; when campaigns from earlier sessions are on this machine, it says how many and `e` shows them. `e` puts them in a section of their own under `Earlier · N`, never mixed in with this session's. With `e` on, each section keeps its own order, most urgent first. `/` narrows the map to the campaigns whose name, id or report headline holds what you type, and `Esc` shows them all again.
+
+A running campaign with failed units has its name in red and `✖N` on its tile; it heads the `Stopped or failing` list under the map.

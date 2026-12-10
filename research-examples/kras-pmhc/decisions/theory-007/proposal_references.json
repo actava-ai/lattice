@@ -1,0 +1,293 @@
+[
+ {
+  "ref_id": "R013",
+  "ref_slug": "r013",
+  "source": "corpus_references",
+  "source_type": "crossref",
+  "citation": "Kirksey TJ 1999. The structural basis for the increased immunogenicity of two HIV-reverse transcriptase peptide variant/class I major histocompatibility complexes.. The Journal of biological chemistry.",
+  "url": "https://doi.org/10.1074/jbc.274.52.37259",
+  "description": null,
+  "doi": "10.1074/jbc.274.52.37259",
+  "title": "The structural basis for the increased immunogenicity of two HIV-reverse transcriptase peptide variant/class I major histocompatibility complexes.",
+  "authors": [
+   "Kirksey TJ",
+   "Pogue-Caley RR",
+   "Frelinger JA",
+   "Collins EJ"
+  ],
+  "year": 1999,
+  "venue": "The Journal of biological chemistry",
+  "pub_status": "peer_reviewed",
+  "access_location": "doi.org/10.1074/jbc.274.52.37259; PubMed PMID 10601290 (abstract only retrieved)",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R018",
+  "ref_slug": "r018",
+  "source": "corpus_references",
+  "source_type": "pubmed",
+  "citation": "Meng WS 2000. Water dynamics at the binding interface of four different HLA-A2-peptide complexes.. International immunology.",
+  "url": "https://doi.org/10.1093/intimm/12.7.949",
+  "description": null,
+  "doi": "10.1093/intimm/12.7.949",
+  "title": "Water dynamics at the binding interface of four different HLA-A2-peptide complexes.",
+  "authors": [
+   "Meng WS",
+   "von Grafenstein H",
+   "Haworth IS"
+  ],
+  "year": 2000,
+  "venue": "International immunology",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref-confirmed; doi.org 403 to bot)",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R023",
+  "ref_slug": "r023",
+  "source": "corpus_references",
+  "source_type": "pubmed",
+  "citation": "Ostrov DA 2002. How H13 histocompatibility peptides differing by a single methyl group and lacking conventional MHC binding anchor motifs determine self-nonself discrimination.. Journal of immunology (Baltimore, Md. : 1950).",
+  "url": "https://doi.org/10.4049/jimmunol.168.1.283",
+  "description": null,
+  "doi": "10.4049/jimmunol.168.1.283",
+  "title": "How H13 histocompatibility peptides differing by a single methyl group and lacking conventional MHC binding anchor motifs determine self-nonself discrimination.",
+  "authors": [
+   "Ostrov DA",
+   "Roden MM",
+   "Shi W et al."
+  ],
+  "year": 2002,
+  "venue": "Journal of immunology (Baltimore, Md. : 1950)",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref-confirmed; doi.org 403 to bot)",
+  "cited_by_proposal": false
+ },
+ {
+  "ref_id": "R030",
+  "ref_slug": "r030",
+  "source": "corpus_references",
+  "source_type": "pubmed",
+  "citation": "Blicher T 2005. High-resolution structure of HLA-A*1101 in complex with SARS nucleocapsid peptide.. Acta crystallographica. Section D, Biological crystallography.",
+  "url": "https://doi.org/10.1107/s0907444905013090",
+  "description": null,
+  "doi": "10.1107/s0907444905013090",
+  "title": "High-resolution structure of HLA-A*1101 in complex with SARS nucleocapsid peptide.",
+  "authors": [
+   "Blicher T",
+   "Kastrup JS",
+   "Buus S et al."
+  ],
+  "year": 2005,
+  "venue": "Acta crystallographica. Section D, Biological crystallography",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref-confirmed; doi.org 403 to bot)",
+  "cited_by_proposal": false
+ },
+ {
+  "ref_id": "R035",
+  "ref_slug": "r035",
+  "source": "corpus_references",
+  "source_type": "pubmed",
+  "citation": "Bui HH 2006. Structural prediction of peptides binding to MHC class I molecules.. Proteins.",
+  "url": "https://doi.org/10.1002/prot.20870",
+  "description": null,
+  "doi": "10.1002/prot.20870",
+  "title": "Structural prediction of peptides binding to MHC class I molecules.",
+  "authors": [
+   "Bui HH",
+   "Schiewe AJ",
+   "von Grafenstein H et al."
+  ],
+  "year": 2006,
+  "venue": "Proteins",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref-confirmed; doi.org 403 to bot)",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R045",
+  "ref_slug": "r045",
+  "source": "corpus_references",
+  "source_type": "pubmed",
+  "citation": "Li Y 2009. QM/MM study of epitope peptides binding to HLA-A*0201: the roles of anchor residues and water.. Chemical biology & drug design.",
+  "url": "https://doi.org/10.1111/j.1747-0285.2009.00896.x",
+  "description": null,
+  "doi": "10.1111/j.1747-0285.2009.00896.x",
+  "title": "QM/MM study of epitope peptides binding to HLA-A*0201: the roles of anchor residues and water.",
+  "authors": [
+   "Li Y",
+   "Yang Y",
+   "He P et al."
+  ],
+  "year": 2009,
+  "venue": "Chemical biology & drug design",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref-confirmed; doi.org 403 to bot)",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R053",
+  "ref_slug": "r053",
+  "source": "corpus_references",
+  "source_type": "pubmed",
+  "citation": "Li Z 2010. Geometrically centered region: a \"wet\" model of protein binding hot spots not excluding water molecules.. Proteins.",
+  "url": "https://doi.org/10.1002/prot.22838",
+  "description": null,
+  "doi": "10.1002/prot.22838",
+  "title": "Geometrically centered region: a \"wet\" model of protein binding hot spots not excluding water molecules.",
+  "authors": [
+   "Li Z",
+   "Li J"
+  ],
+  "year": 2010,
+  "venue": "Proteins",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref-confirmed; doi.org 403 to bot)",
+  "cited_by_proposal": false
+ },
+ {
+  "ref_id": "R057",
+  "ref_slug": "r057",
+  "source": "corpus_references",
+  "source_type": "pubmed",
+  "citation": "Stavrakoudis A 2011. Insights into the structure of the LC13 TCR/HLA-B8-EBV peptide complex with molecular dynamics simulations.. Cell biochemistry and biophysics.",
+  "url": "https://doi.org/10.1007/s12013-011-9151-2",
+  "description": null,
+  "doi": "10.1007/s12013-011-9151-2",
+  "title": "Insights into the structure of the LC13 TCR/HLA-B8-EBV peptide complex with molecular dynamics simulations.",
+  "authors": [
+   "Stavrakoudis A"
+  ],
+  "year": 2011,
+  "venue": "Cell biochemistry and biophysics",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (doi.org HTTP 200)",
+  "cited_by_proposal": false
+ },
+ {
+  "ref_id": "R066",
+  "ref_slug": "r066",
+  "source": "corpus_references",
+  "source_type": "pubmed",
+  "citation": "Prakash P 2012. The role of conserved waters in conformational transitions of Q61H K-ras.. PLoS computational biology.",
+  "url": "https://doi.org/10.1371/journal.pcbi.1002394",
+  "description": null,
+  "doi": "10.1371/journal.pcbi.1002394",
+  "title": "The role of conserved waters in conformational transitions of Q61H K-ras.",
+  "authors": [
+   "Prakash P",
+   "Sayyed-Ahmad A",
+   "Gorfe AA"
+  ],
+  "year": 2012,
+  "venue": "PLoS computational biology",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (doi.org HTTP 200)",
+  "cited_by_proposal": false
+ },
+ {
+  "ref_id": "R074",
+  "ref_slug": "r074",
+  "source": "corpus_references",
+  "source_type": "pubmed",
+  "citation": "Lensink MF 2014. Blind prediction of interfacial water positions in CAPRI.. Proteins.",
+  "url": "https://doi.org/10.1002/prot.24439",
+  "description": null,
+  "doi": "10.1002/prot.24439",
+  "title": "Blind prediction of interfacial water positions in CAPRI.",
+  "authors": [
+   "Lensink MF",
+   "Moal IH",
+   "Bates PA et al."
+  ],
+  "year": 2014,
+  "venue": "Proteins",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref-confirmed; doi.org 403 to bot)",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R090",
+  "ref_slug": "r090",
+  "source": "corpus_references",
+  "source_type": "pubmed",
+  "citation": "Sun X 2016. Effects of a Single Escape Mutation on T Cell and HIV-1 Co-adaptation.. Cell reports.",
+  "url": "https://doi.org/10.1016/j.celrep.2016.05.017",
+  "description": null,
+  "doi": "10.1016/j.celrep.2016.05.017",
+  "title": "Effects of a Single Escape Mutation on T Cell and HIV-1 Co-adaptation.",
+  "authors": [
+   "Sun X",
+   "Shi Y",
+   "Akahoshi T et al."
+  ],
+  "year": 2016,
+  "venue": "Cell reports",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (doi.org HTTP 200)",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R110",
+  "ref_slug": "r110",
+  "source": "corpus_references",
+  "source_type": "pubmed",
+  "citation": "Mukherjee S 2019. Dissecting water binding sites at protein-protein interfaces: a lesson from the atomic structures in the Protein Data Bank.. Journal of biomolecular structure & dynamics.",
+  "url": "https://doi.org/10.1080/07391102.2018.1453379",
+  "description": null,
+  "doi": "10.1080/07391102.2018.1453379",
+  "title": "Dissecting water binding sites at protein-protein interfaces: a lesson from the atomic structures in the Protein Data Bank.",
+  "authors": [
+   "Mukherjee S",
+   "Nithin C",
+   "Divakaruni Y et al."
+  ],
+  "year": 2019,
+  "venue": "Journal of biomolecular structure & dynamics",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref-confirmed; doi.org 403 to bot)",
+  "cited_by_proposal": false
+ },
+ {
+  "ref_id": "R120",
+  "ref_slug": "r120",
+  "source": "corpus_references",
+  "source_type": "pubmed",
+  "citation": "Pavlovicz RE 2020. Efficient consideration of coordinated water molecules improves computational protein-protein and protein-ligand docking discrimination.. PLoS computational biology.",
+  "url": "https://doi.org/10.1371/journal.pcbi.1008103",
+  "description": null,
+  "doi": "10.1371/journal.pcbi.1008103",
+  "title": "Efficient consideration of coordinated water molecules improves computational protein-protein and protein-ligand docking discrimination.",
+  "authors": [
+   "Pavlovicz RE",
+   "Park H",
+   "DiMaio F"
+  ],
+  "year": 2020,
+  "venue": "PLoS computational biology",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (doi.org HTTP 200)",
+  "cited_by_proposal": false
+ },
+ {
+  "ref_id": "R139",
+  "ref_slug": "r139",
+  "source": "corpus_references",
+  "source_type": "pubmed",
+  "citation": "Kriegel M 2023. De novo prediction of explicit water molecule positions by a novel algorithm within the protein design software MUMBO.. Scientific reports.",
+  "url": "https://doi.org/10.1038/s41598-023-43659-w",
+  "description": null,
+  "doi": "10.1038/s41598-023-43659-w",
+  "title": "De novo prediction of explicit water molecule positions by a novel algorithm within the protein design software MUMBO.",
+  "authors": [
+   "Kriegel M",
+   "Muller YA"
+  ],
+  "year": 2023,
+  "venue": "Scientific reports",
+  "pub_status": "peer_reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (doi.org HTTP 200)",
+  "cited_by_proposal": false
+ }
+]

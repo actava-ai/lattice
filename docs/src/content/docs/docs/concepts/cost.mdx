@@ -1,0 +1,20 @@
+---
+title: "Cost"
+description: "A thousand agents on subscriptions, against the same tokens at API prices."
+---
+
+import CostBars from "../../../../components/docs/CostBars.astro";
+
+Five $200 Claude Max subscriptions cost $1,000 a month and, used to their limits, buy about $63,000 of tokens at API prices: enough for a thousand agents working in rounds. A thousand agents is enough to reproduce most of the agent-driven findings OpenAI, Anthropic and Google DeepMind have published.
+
+<CostBars />
+
+For research use, Lattice joins your subscriptions into one pool. Claude agents run on Claude subscriptions, Codex agents on ChatGPT subscriptions ([Accounts](/docs/guides/accounts/)).
+
+:::caution[For business use]
+Lattice must run on API keys: Anthropic API keys for Claude agents, OpenAI API keys for Codex agents, balanced the same way and alongside any subscriptions.
+:::
+
+## What a campaign spends
+
+A campaign's spend shows live in the grid: what it has spent, the spend a unit, and what it should cost at the current rate. `budget_usd` stops a campaign from starting units past a total, and `unit_budget_usd` caps one goal unit's attempt ([Campaign file](/docs/reference/campaign-file/)).

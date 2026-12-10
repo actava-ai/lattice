@@ -1,0 +1,35 @@
+pack_id: locus2gene-otgold
+pack_version: 0.1.0
+description: >
+  GWAS locus-to-gene assignment (Milestone B(b), a non-perturbation pack). Unit = one GWAS locus (sentinel variant
+  and trait); the view lists every protein-coding gene whose TSS lies within 500 kb of the sentinel (GENCODE v44,
+  GRCh38). Loci are 60 high-confidence entries of the Open Targets Genetics gold standards (2019-11-08 release);
+  the curated causal gene is the evaluation target and stays orchestrator-side.
+unit_kind: locus
+unit_field: locus_id
+columns: {context: trait, feature: gene, effect: tss_distance_kb, significance: distance_rank}
+control_unit_prefixes: []
+views:
+  full:                              # prepared by prepare/prepare.py, uploaded to the data Volume
+    source: file:///vol/data/sources/locus2gene/loci.parquet
+    mount_name: loci.parquet
+required_view_columns: [locus_id, trait, gene, gene_id, chrom, sentinel_rsid, sentinel_pos_grch38, lead_neg_log10_p,
+                        tss_distance_kb, distance_rank, in_gene_body, gene_start, gene_end, strand, n_candidates]
+contracts:
+  unit:
+    task: prompts/unit_task.md
+    placeholders: {unit: "{locus_id}", data_path: "{parquet_path}"}
+taxonomy: taxonomy.yaml
+leakage: leakage.yaml
+# Literature and gene-function databases only. Open Targets (whose L2G model was trained on these gold standards)
+# and the vendored locus-to-gene skill (which queries L2G) are deliberately absent, and denied in leakage.yaml.
+skills:
+  - ncbi-entrez-skill
+  - ncbi-pmc-skill
+  - uniprot-skill
+  - string-skill
+  - reactome-skill
+  - quickgo-skill
+  - ensembl-skill
+  - human-protein-atlas-skill
+python_requirements: [pandas, pyarrow, duckdb, numpy, scipy, requests]

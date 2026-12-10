@@ -1,0 +1,12 @@
+/bin/
+/.dev/
+/dist/
+.env
+.env.*
+*.local.toml
+
+# agent result files written in the checkout root
+/result*.md
+/lattice
+# graphify output if run bare; lattice keeps graphs in ~/.lattice/graphs
+/graphify-out/

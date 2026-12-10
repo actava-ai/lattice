@@ -1,0 +1,51 @@
+{
+ "proposal_id": "P003",
+ "finding_type": "mechanism_only",
+ "summary": "Seed-referenced, position-specific paired contrast of whole-complex cofold features (G12D arm minus WT arm, per binder), with remote Gly-to-Asp, composition-matched Gly-to-Asn and empty-groove controls; reported as an engagement observable, not a binding free energy.",
+ "why_it_matters": "Converts the protein-protein ddG finding that single magnitudes transfer poorly (C053) and that ipTM misses error (C056) into a within-binder readout whose noise is measured per binder, and tests whether the change is specific to position 6 rather than to Gly-to-Asp anywhere.",
+ "cell_types": [
+  "pmhc_complex",
+  "generic_ppi"
+ ],
+ "genes": [
+  "KRAS"
+ ],
+ "comparators": "sequence length (Spearman and partial correlation); delta-ipTM (cofolder interface-confidence baseline); delta-interface-PAE; per-binder WT split-half seed null",
+ "direction": "Engagement contrast O(b) = sum over k of z_k(b,G12D), seed-referenced; P(b) = z(b,G12D) minus max over remote Gly-to-Asp arms, reported separately. Direction of desired selectivity is not implied by the observable.",
+ "confidence": "low",
+ "evidence_ids": [
+  "C066",
+  "C056",
+  "C053",
+  "C067",
+  "C068"
+ ],
+ "ref_ids": [
+  "R099",
+  "R148",
+  "R108",
+  "R182",
+  "R095"
+ ],
+ "literature_claim": "Protein-protein ddG practice shows that a mutant-minus-WT docking delta can separate non-binders at one operating point (C066), that cofold ipTM misses large structural error (C056), and that single ddG magnitudes are poorly predictive (C053). None of these concerns pMHC or designed binders.",
+ "lit_direction": "ambiguous",
+ "lit_context": [
+  "modality",
+  "indirect"
+ ],
+ "lit_novelty": "new_context",
+ "main_caveats": "Protein-protein transfer untested for pMHC; no designed-binder test; no selectivity labels exist in this campaign; O(b) is a computational observable under fixed cofolder settings, not kcal/mol; equal feature weights are an assumption; thresholds in F1, F2 and the monotone test are uncalibrated; whole-complex features carry an Asp-versus-Gly atom-count confound (control N3); overlaps the two excluded constructions in averaging/subtraction and in mutant-minus-WT form, for falsifier review.",
+ "mechanism": "With the binder held fixed, the paired G12D-minus-WT contrast isolates the change in binder-peptide engagement and intra-peptide geometry produced by Gly-to-Asp at position 6. Dividing by each binder's own seed variance separates a real change from cofold noise. Position specificity is tested by comparing against Gly-to-Asp at remote positions 4 and 9 and against composition-matched Gly-to-Asn at position 6.",
+ "math_definition": "For binder b, arms a in {G (G6D), W, E (empty groove), R4 (G4D), R9 (G9D), N6 (G6N)}, seeds s = 1..S. Arm mean m_k(b,a) = mean_s f_k(b,a,s) for features k in {ipTM, interface PAE, binder-peptide heavy-atom contacts within 4.5 A, peptide buried SASA}. Paired contrast Delta_k(b,a) = m_k(b,a) - m_k(b,W). Standardised contrast z_k(b,a) = Delta_k(b,a) / sqrt(sd_s f_k(b,W,s)^2 + sd_s f_k(b,a,s)^2), sign-aligned so higher means more engagement. Engagement observable O(b) = sum_k z_k(b,G), equal weights (uncalibrated). Position-specificity P(b) = z(b,G) - max over a in {R4,R9} of z(b,a). Seed null: for the W arm, all split-half differences of seed means give a per-binder interval for Delta. Baseline dIPTM(b) = ipTM(b,G) - ipTM(b,W).",
+ "required_inputs": "Binder sequence; peptides VVVGADGVGK, VVVGAGGVGK, empty groove, G4D, G9D, G6N; HLA-A*11:01 template used by the cofolder; per-prediction ipTM, interface PAE, contact count and SASA from a fixed cofolder version and fixed sampling settings; S >= 5 seeds; an HLA-A*11:01 peptide-motif anchor list (not in corpus) for the anchor-ablated positive control.",
+ "implementation": "Serial, per binder: six arms x S seeds of cofold prediction; compute m_k, seed sd, z_k, O(b), P(b), split-half null, dIPTM(b); emit tables only. Analysis code to live under analysis/. No binder generation, no GPU-specific design step, no relaxation or MD in this proposal.",
+ "expected_cost": "Predictions per binder = 6 arms x S = 6 x 5 = 30 Boltz-2 predictions. Mean $0.05505 gives $1.65 per binder; median $0.03610 gives $1.08 per binder (mean for budget, median for typical). Illustrative pilot N = 20 binders (not a calibration target): 600 predictions; mean $33.03 (600 x 0.05505), median $21.66 (600 x 0.03610). Serial wall time at mean 43.5 s = 26,100 s = 7.3 h; at median 28.5 s = 17,100 s = 4.75 h. Campaign worst case 600 x 0.22458 = $134.75. CPU feature or rescoring cost: unknown (seconds per complex not measured in this campaign). Relaxation: unknown. MD and free energy: excluded, not priced.",
+ "applicable_classes": "Carries over to 50-80 residue designed single-chain binders: the paired-arm design with an identical binder (binder-side terms cancel), the per-binder seed null, remote and composition controls, and the principle that ipTM misses error (C056). Does not carry over or is untested: SKEMPI-calibrated predictors and their accuracy (C053, C048), built on protein-protein interfaces; HADDOCK-style non-binder pools (C066), protein-protein only; TCR and antibody contact patterns in this corpus; the 10-mer groove geometry on HLA-A*11:01, which the cofolder must reproduce and which no claim here supports. All evidence rows are untested for designed miniproteins.",
+ "positive_controls": "Engagement (label-free): anchor-ablated arm, anchor position replaced by Ala, anchor taken from the HLA-A*11:01 motif (not in corpus); must give a negative O(b) beyond the seed null, else the objective cannot detect engagement loss. Specificity: requires a labelled G12D-versus-WT selectivity panel, not available in this campaign.",
+ "negative_controls": "N1 seed null (label-free): artifact if the observed G-minus-W contrast lies inside the WT split-half interval for most binders. N2 remote positions (label-free): artifact if |z(b,R4)| or |z(b,R9)| is at least |z(b,G)| for most binders. N3 composition-matched Gly-to-Asn at position 6 (label-free): artifact if z(b,N6) is indistinguishable from z(b,G), i.e. the objective tracks side-chain atom count, not charge. N4 empty groove (label-free): artifact if z(b,E) is indistinguishable from z(b,G).",
+ "confounders": "Side-chain heavy-atom count of Asp versus Gly (N3); cofolder seed variance (N1); cofolder peptide conformation not matching the real pMHC; binder residues contacting the peptide differently across seeds; sign-alignment and equal weights chosen a priori; mask asymmetry if any radius mask is later added (glycine side chain is absent on the W arm).",
+ "falsifying_result": "F1 (label-free): for the majority of pilot binders the observed G-minus-W contrast lies inside the WT split-half interval. F2 (label-free): |z(b,R4)| or |z(b,R9)| is at least |z(b,G)| for the majority of binders. F3 (label-free): z(b,N6) is indistinguishable from z(b,G). F4 (needs SPR labels): Spearman of O(b) with measured G12D-versus-WT selectivity is no better than that of dIPTM or sequence length, after conditioning on dIPTM. Majority cut-offs are placeholders, uncalibrated.",
+ "baseline_comparison": "Sequence length: binder length is constant across arms, so the paired contrast is length-independent by construction; across binders compare Spearman of O(b) with length and partial correlation controlling for length. Cofolder interface-confidence baseline: dIPTM(b) and interface-PAE delta; O(b) must add information beyond dIPTM by partial Spearman against a measured label. Failure: O(b) a monotone function of dIPTM with rank correlation near +/-1 and no residual variance. The cut-off for near is uncalibrated.",
+ "objective_scope": "engagement_only",
+ "independence_from_tombstoned": "unassessed"
+}

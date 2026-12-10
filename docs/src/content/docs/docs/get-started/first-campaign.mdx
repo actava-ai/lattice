@@ -1,0 +1,64 @@
+---
+title: "First campaign"
+description: "Sign in your accounts, add a Modal pool and run a campaign of hundreds of units."
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import Placement from "../../../../components/docs/Placement.astro";
+
+A campaign runs many units at once, on this machine and on Modal sandboxes. It needs two things the [Quickstart](/docs/get-started/quickstart/) doesn't: the accounts its units run under, and a Modal pool (or a [Daytona](/docs/guides/daytona-pools/) or [E2B](/docs/guides/e2b-pools/) pool).
+
+<Steps>
+
+1. **Sign in your accounts.** Campaign units run only under accounts you sign in to Lattice, never a key shared in a Modal workspace:
+
+   ```sh
+   lattice accounts add work               # a Claude subscription: claude setup-token in your browser
+   lattice accounts add team --api-key     # an Anthropic API key
+   lattice accounts ls                     # each account's load, cap and state, with the fix
+   ```
+
+   Add as many as you have; units spread over them by load. Codex accounts and every option: [Accounts](/docs/guides/accounts/).
+
+2. **Add a Modal pool.**
+
+   ```sh
+   pip install modal && modal setup      # sign in to Modal
+   ```
+
+   Sandboxes run the Linux build in `~/.lattice/pools`. A release install already has it. A source build makes it with `make pool-binary`, again after each update.
+
+   Then add a pool to `~/.config/lattice/config.toml`:
+
+   ```toml
+   [pools.science]
+   profile = "claude"
+   max = "100"                     # sandboxes at once: your Modal workspace's limit
+   ```
+
+   `lattice doctor` now shows a line for the pool. GPU pools and other options: [Modal pools](/docs/guides/modal-pools/).
+
+3. **Ask for a campaign.** Ask the Claude on the left in plain words:
+
+   > Run a campaign on the science pool: 500 units, each testing one candidate from ~/screen/candidates.csv against the assay notes, then one unit that ranks them.
+
+   It writes the campaign file and starts it, and the grid opens it: a cell per unit, live spend, and findings as units record them. To compare models on the same units, ask:
+
+   > Run the same 50 units with half on Claude and half on Codex.
+
+4. **Read the results.**
+
+   ```sh
+   lattice campaign results <id>          # the report and each unit's answer
+   lattice campaign results <id> <unit>   # one unit's output
+   ```
+
+</Steps>
+
+<Aside>A campaign always needs a pool, even when all its units fit on your machine: the pool's volume is the campaign's shared workspace.</Aside>
+
+## Where the units run
+
+<Placement />
+
+To write campaign files yourself, see [Campaign files](/docs/guides/campaign-files/).

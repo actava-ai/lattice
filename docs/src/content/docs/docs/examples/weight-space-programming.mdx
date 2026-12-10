@@ -1,0 +1,144 @@
+---
+title: "Weight-space programming"
+description: "A campaign in which many agents improve a neural network by editing its weights directly, built from the weight-space programming skill."
+---
+
+import { Aside, FileTree, Steps } from "@astrojs/starlight/components";
+import RoundsDiagram from "../../../../components/docs/RoundsDiagram.astro";
+
+Weight-space programming (WSP) asks agents to improve a neural network by reading and editing its weights directly, reasoning about what they compute, with no gradient-based optimizer. Each agent claims a direction, edits the network and delivers a model; a fixed program scores every model; a review agent reads everything and writes the next round's briefs.
+
+This example builds such a campaign with the weight-space programming skill in the repository, `research-examples/weight-space-programming/skill/`. Nothing in it is tied to one network: bring your own network, task and scorer.
+
+## Is your problem a fit?
+
+Scaling agents pays only when all four hold. If one fails, a campaign spends money without finding anything.
+
+| Check | What it looks like |
+|---|---|
+| Open search space | Many plausible edits, none already enumerated by an existing pipeline |
+| Cheap automatic scorer | Minutes per model, no human judgement, no follow-up experiment |
+| Low hit rate per try | Most directions fail, so breadth pays |
+| A held-out test nobody selects on | Items or episodes no agent, reviewer or ranking ever reads |
+
+## One round
+
+<RoundsDiagram />
+
+| Unit | Kind | Reads | Writes |
+|---|---|---|---|
+| `g<r>` × N | Goal, one GPU, a fixed time limit | `AGENT.md`, its brief, the board | `model/`, `notes.md`, findings |
+| `rank<r>` | `cmd`, no LLM | Every model, plus the base and the best so far | `score.json`, per-item answers |
+| `reflect<r>` | Goal | Notes, scores, answers, the board, the previous registry | `leaderboard.md`, `directions.md`, `lessons.md`, `next.md`, `best.txt` |
+| `report` | Goal, last round only | Everything | `report.md`, `best.txt` |
+
+Units use `peers = "headlines"`: agents see each other's claims and findings but not their folders. The claim board is what turns N copies of one agent into N directions.
+
+## What you need
+
+A GPU pool ([Modal pools](/docs/guides/modal-pools/#gpu-pools)) and a kit, a `.tgz` the agents unpack:
+
+<FileTree>
+- kit.tgz
+  - AGENT.md the search agent's instructions: the goal, the bans, how to claim and deliver
+  - TOOLS.md what is installed and prepared on the machine
+  - wsp_kit/
+    - rank.py scores one model on the selection set; the only score that decides what is kept
+</FileTree>
+
+The skill's `agent-text.md` gives the recipe for `AGENT.md` and `TOOLS.md`, part by part. The rank module is run as:
+
+```sh
+python3 -m wsp_kit.rank <model dir | base> <score.json> --texts <answers.jsonl> --summary <summary.md>
+```
+
+<Aside>Keep four item sets apart: a practice pool for agents, an optional check set, the selection set only rank units read, and a test read once at the end. The skill's `measurement.md` says how to pick them.</Aside>
+
+## Run it
+
+<Steps>
+
+1. **Install the skill** from your clone of the repository, so the grid's Claude uses it when you plan the campaign:
+
+   ```sh
+   cp -r research-examples/weight-space-programming/skill ~/.claude/skills/weight-space-programming
+   ```
+
+2. **Stage the kit** on the pool's volume, and check the pool can import it:
+
+   ```sh
+   lattice pool put wsp-gpu kit.tgz /lattice/data/wsp/kit.tgz
+   lattice pool check wsp-gpu --import wsp_kit --path /lattice/data/wsp
+   ```
+
+3. **Preflight and calibrate**, with no agents yet: the scorer reproduces the start network's known numbers, and the unchanged model is scored several times on the practice pool to pick the check and selection sets.
+
+4. **Write the campaign file.** The skill's script writes every round, with every prompt in one place:
+
+   ```sh
+   python3 ~/.claude/skills/weight-space-programming/make_campaign.py wsp.toml \
+     --pool wsp-gpu --network "<your network>" --task "<your task>" \
+     --kit /lattice/data/wsp/kit.tgz --rank-module wsp_kit.rank \
+     --rounds 4 --agents 10
+   ```
+
+5. **Start it** and watch it in the grid:
+
+   ```sh
+   lattice campaign run wsp.toml --id wsp-1
+   ```
+
+6. **Test the best few models** and the base on the held-out test, same seeds and grader, compared item by item.
+
+</Steps>
+
+Or ask the grid's Claude in plain words, and it follows the skill:
+
+> Plan a weight-space programming campaign for &lt;network&gt; on &lt;task&gt;. Show me the plan, the GPUs and the expected hours before you launch anything.
+
+## The campaign file
+
+`make_campaign.py` writes a file like this one. The goals and commands are long; they are cut here.
+
+```toml
+[campaign]
+pool = "wsp-gpu"
+model = "opus"
+local = "off"                 # every unit on the GPU pool
+pods = "10"
+retries = "1"
+on_fail = "skip"
+peers = "headlines"
+unit_budget_usd = "40"
+budget_usd = "1500"
+
+[unit.g1]
+count = "10"
+goal = "Round 1 of 4, agent {i} of 10. Start from the unchanged <your network>. …"
+
+[unit.rank1]
+items = ["base", "g1-001", "g1-002", "g1-003", "g1-004", "g1-005", "g1-006", "g1-007", "g1-008", "g1-009", "g1-010"]
+cmd = "… python3 -m wsp_kit.rank …"
+needs = ["g1"]
+
+[unit.reflect1]
+goal = "You review round 1 of 4 of a search that edits <your network>'s weights … next.md: exactly 10 briefs for round 2 …"
+needs = ["rank1"]
+
+[unit.g2]
+count = "10"
+goal = "Round 2 of 4, agent {i} of 10. Read brief {i} in $LATTICE_RUN_DIR/units/reflect1/next.md …"
+needs = ["reflect1"]
+
+# rounds 3 and 4 follow the same shape; the last ends in [unit.report]
+```
+
+Regenerate the file instead of editing it, so every round gets the same change.
+
+## Steering a running campaign
+
+- Read each review as it lands: are the briefs spread out, and is `best.txt` a lead beyond the noise?
+- After two rounds of ties, switch the briefs to new families of edits, or stop.
+- Look for disjoint fixes (different tensors, units or inputs) and brief agents to stack them.
+- Changes to what agents read between rounds only add; never contradict what an earlier round was told.
+- Record what each review settled in the skill's `findings.md`, which search agents never read.

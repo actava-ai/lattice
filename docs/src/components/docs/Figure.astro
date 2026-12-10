@@ -1,0 +1,13 @@
+---
+// A docs figure: the drawing on a soft panel, the caption under it. The same
+// frame as the home page's figures, so the site reads as one.
+interface Props {
+  caption?: string;
+}
+const { caption } = Astro.props;
+---
+
+<figure class="lf-figure not-content">
+  <div class="lf-stage"><slot /></div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

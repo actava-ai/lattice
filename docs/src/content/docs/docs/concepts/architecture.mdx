@@ -1,0 +1,44 @@
+---
+title: "Architecture"
+description: "The parts of Lattice and how one request becomes a search."
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import RequestFlow from "../../../../components/docs/RequestFlow.astro";
+
+Lattice sits between the Claude Code you talk to and the machines and harnesses its agents run in. One request becomes a campaign; the campaign's units run wherever there is room, under the least-loaded of your accounts; what they find feeds the grid you watch and the campaign's next round.
+
+<RequestFlow />
+
+## The parts
+
+| Part | What it does |
+|---|---|
+| Your Claude Code | The agent you talk to, in the grid's left pane. It turns a request in plain words into agents or a campaign through Lattice's MCP tools. |
+| Campaign | A file of units, each a headless agent with a goal or a shell line. Units can need each other, run in groups and repeat over items. |
+| Scheduler | Places each unit on a box: this machine first, then sandboxes on the pool's provider (Modal, Daytona or E2B), admitting a unit only when its memory fits. |
+| Account pool | Your subscriptions and API keys. Each unit gets the least-loaded account that can run it; an account that reaches a limit rests until it resets. |
+| Harnesses | The agents it starts on this machine run in Claude Code, Codex, Copilot CLI, Antigravity, Vibe, Pi or Hermes Agent; campaign units run Claude Code or Codex. |
+| Boxes | This machine, and Modal worker sandboxes of about 14 agents each (2 CPU, 16 GiB by default), or one agent per GPU on a GPU pool. |
+| Shared workspace | The campaign's folder on the Modal volume, mirrored on this machine. Every unit writes its work there, and units that combine others read it. |
+| Findings | Each unit's `summary.md`, whose first line is its answer, and the findings it records as it works. |
+| The grid | One tmux window: your coding agent on the left, a live dashboard of every agent, unit and finding on the right. |
+
+## One request, end to end
+
+<Steps>
+
+1. You ask the agent in the grid for the work, such as 500 units, one per candidate, then one that ranks them.
+2. It writes a campaign file and starts it with `lattice campaign run`.
+3. The scheduler fills this machine first, because it costs nothing and starts at once, then starts sandboxes for the rest.
+4. Each unit runs in its harness under an account from the pool, writes its work to the shared workspace and leaves a one-line answer in `summary.md`.
+5. The grid shows every unit as a cell, with live spend and findings. A unit that fails runs again; one an account turned away runs under another account.
+6. The units that combine the others read their answers and findings, and the next round starts from what survived.
+
+</Steps>
+
+## Where to read more
+
+- [Scalability](/docs/concepts/scalability/): how units spread over boxes and accounts.
+- [Composability](/docs/concepts/composability/): harnesses, models and workflows.
+- [Context](/docs/concepts/context/): what each agent sees, and what it leaves behind.

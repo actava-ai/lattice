@@ -1,0 +1,105 @@
+# Report appendix sections, in required order.
+#
+# The deliverable is a VERIFIED CITATION and, where the role calls for it, a FALSIFIABLE PROPOSAL.
+# Two devices exist to keep those honest and must not be relaxed:
+#   * every paper claim carries `verbatim_quote` plus a resolvable `doi`, so a fabricated citation
+#     is detectable at audit rather than only implausible; and
+#   * `no_support_found` is a first-class verdict. An assignment that searched properly and found
+#     the literature silent is worth more than one that stretched a tangential paper to fit.
+#
+# A third device is specific to this programme: `paper_demonstrated` and `agent_inferred` are
+# SEPARATE fields on every claim. Collapsing them is how a literature mechanism becomes a validated
+# objective without anyone deciding that it should.
+sections:
+  - {heading: References,            ledger: references,   kind: reference,    id_field: ref_id,      id_prefix: R}
+  - {heading: Paper Claims,          ledger: claims,       kind: evidence,     id_field: claim_id,    id_prefix: C}
+  # A scout's deliverable IS a finding: the mechanism the literature supports, recorded WITHOUT
+  # being dressed as an objective. Without this section the validator's "report has no findings"
+  # rule made a correct scout report invalid, because only the theory role can fill `proposals` --
+  # the pilot found this on every one of its eight attempts.
+  - {heading: Mechanism Candidates,  ledger: mechanisms,   kind: finding,      id_field: mechanism_id, id_prefix: M}
+  - {heading: Objective Proposals,   ledger: proposals,    kind: finding,      id_field: proposal_id, id_prefix: P}
+  - {heading: Falsification,         ledger: falsification, kind: derived_view}
+
+required_fields:
+  references: [ref_id, ref_slug, source, source_type, citation, url, description,
+               doi, title, authors, year, venue, pub_status, access_location]
+  claims:     [claim_id, claim_slug, cell_type, genes, statistics, description,
+               ref_id, paper_demonstrated, agent_inferred, verbatim_quote,
+               evidence_type, molecule_class, validation, sample_size, limitations,
+               applies_to_designed_miniproteins, equations_methodology]
+  mechanisms: [mechanism_id, finding_type, summary, why_it_matters, cell_types, genes, comparators,
+               direction, confidence, evidence_ids, ref_ids, literature_claim, lit_direction,
+               lit_context, lit_novelty, main_caveats,
+               # the light payload: what the literature supports, and what it does NOT yet support
+               mechanism, tested_in_molecule_class, tested_for_single_residue_specificity,
+               why_untested_for_designed_binders]
+  proposals:  [proposal_id, finding_type, summary, why_it_matters, cell_types, genes, comparators,
+               direction, confidence, evidence_ids, ref_ids, literature_claim, lit_direction,
+               lit_context, lit_novelty, main_caveats,
+               # the Objective Proposal payload, one field per numbered requirement
+               mechanism, math_definition, required_inputs, implementation, expected_cost,
+               applicable_classes, positive_controls, negative_controls, confounders,
+               falsifying_result, baseline_comparison, objective_scope,
+               independence_from_tombstoned]
+  falsification: [proposal_id, reviewer_assignment_id, vulnerability, verdict, argument,
+                  evidence_ids, ref_ids, survives, recommended_control,
+                  # The reviewer's own independence finding, as a field rather than as prose.
+                  # `proposals.independence_from_tombstoned` cannot carry this: the pack tells
+                  # theory agents they cannot see the eliminated-metric records and must write
+                  # `unassessed`, so a gate reading only the proposal's own declaration can never
+                  # pass any proposal, whatever the science. The reviewer CAN see those records,
+                  # and this is where its verdict goes.
+                  independence_verdict]
+
+enums:
+  # `other` is here for one case and it is a real one: a paper whose content was never retrieved,
+  # so what KIND of evidence it carries is unknown. The mounted evidence corpus carries two such
+  # rows ("Title only (content not retrieved)"), a theory agent copied one faithfully into its own
+  # appendix, and the validator rejected an otherwise clean report for a value the orchestrator had
+  # put in front of it. Forcing a choice among the eight would be a guess recorded as a category.
+  claims.evidence_type: [experimental, computational, theoretical, review, dataset, benchmark,
+                         documented_failure, no_support_found, other]
+  claims.molecule_class: [tcr, tcrm_antibody, designed_miniprotein, antibody, enzyme, generic_ppi,
+                          pmhc_complex, other, not_applicable]
+  claims.validation: [experimental, computational_only, both, none_stated]
+  # QUOTED, and they must stay quoted: YAML 1.1 reads bare `yes`/`no` as booleans, so this list
+  # held [True, False, ...] and rejected a correct "yes" or "no" string as an invalid enum. The
+  # P001 falsification attempt lost five valid `survives: "no"` rows to exactly that.
+  claims.applies_to_designed_miniproteins: ["yes", "no", untested, arguable]
+  # Does the proposal address engagement, mutation specificity, or both? The campaign's recurring
+  # error was treating an engagement result as a specificity result, so this is a required field.
+  proposals.objective_scope: [engagement_only, mutation_specificity, both, unclear]
+  proposals.finding_type: [objective_proposal, mechanism_only, dataset_opportunity,
+                           negative_direction, duplicate_of_tombstoned]
+  mechanisms.finding_type: [mechanism_only, dataset_opportunity, negative_direction,
+                            documented_failure, no_support_found]
+  # The programme's whole question lives in these two fields.
+  mechanisms.tested_for_single_residue_specificity: ["yes", "no", partially, unknown]
+  # `null` is explicit: a mechanism that has not been tested in ANY class is the programme's most
+  # interesting finding, and the pilot showed agents write it as null rather than as "none".
+  mechanisms.tested_in_molecule_class: [tcr, tcrm_antibody, designed_miniprotein, antibody,
+                                        generic_ppi, pmhc_complex, other, none, "null"]
+  # An objective may not be resurrected by renaming or reweighting a tombstoned one.
+  proposals.independence_from_tombstoned: [independent, overlaps_declared, resurrects_tombstoned,
+                                           unassessed]
+  falsification.vulnerability: [target_state_selection_bias, tcr_bound_vs_free, mhc_dominant_binding,
+                                peptide_independent_binding, wt_counterfactual_ambiguity,
+                                remote_mutation_control, seed_ensemble_variance,
+                                energy_function_bias, correlated_features,
+                                experimental_transferability, other]
+  falsification.verdict: [fatal, serious, addressable, not_applicable]
+  falsification.independence_verdict: [independent, overlaps_declared, resurrects_eliminated,
+                                       cannot_assess]
+  falsification.survives: ["yes", yes_with_controls, "no", undecided]
+  "*.confidence": [high, moderate, low, exploratory]
+  "*.lit_direction": [agree, disagree, ambiguous, no_literature, null]
+  "*.lit_novelty": [known, new_context, refinement, gap_filling, novel, null]
+  "*.lit_context[]": [species, cell_type, stage, modality, indirect]
+  references.source_type: [pubmed, pmc, openalex, crossref, review, database, preprint, other]
+
+report_sections: [Assignment Summary, Search Record, Verified References, Paper Claims,
+                  Mechanism Candidates, Objective Proposals, Falsification, Caveats]
+
+# Context vocabulary for the `role` column.
+contexts: [literature_scout, theory_formulation, adversarial_falsifier, synthesis_audit]

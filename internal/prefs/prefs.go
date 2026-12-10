@@ -1,0 +1,404 @@
+// Package prefs reads the local, never-committed spawn preferences from
+// $XDG_CONFIG_HOME/lattice/config.toml (default ~/.config/lattice/config.toml,
+// LATTICE_CONFIG overrides the whole path). Repo defaults stay neutral: without
+// the file lattice spawns in whatever mode the tool itself defaults to.
+package prefs
+
+import (
+	"fmt"
+	"maps"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/actava-ai/lattice/internal/conf"
+	"github.com/actava-ai/lattice/internal/status"
+)
+
+// DefaultReadyTimeout is how long spawn waits for a TUI to accept input.
+// Spawn is synchronous for up to this long, including the MCP `lattice_spawn`
+// tool call, so it is kept comfortably under a typical MCP client tool
+// timeout rather than at the 30s mark.
+const DefaultReadyTimeout = 15 * time.Second
+
+// Spawn holds the effective preferences for one profile.
+type Spawn struct {
+	Mode         string        // "" = leave the tool's default
+	AutoSubmit   bool          // press Enter after a pasted prompt
+	ReadyTimeout time.Duration // how long to wait for the TUI
+	ExtraArgs    []string      // appended to the launch argv
+	// AutoCloseDone closes an agent that reports done with a clean, merged
+	// work tree.
+	AutoCloseDone bool
+	// AutoCloseIdle, with AutoCloseDone, closes a done agent that has sat
+	// idle this long once its work passes the auto-close check (0 = off).
+	AutoCloseIdle time.Duration
+	// Env is added to the agent pane's environment, over the profile's own
+	// env. [profile.<name>] keys override [defaults] keys one by one.
+	Env map[string]string
+	// Playbook prepends the lattice worker playbook to a spawn's first prompt.
+	Playbook bool
+	// DeadPaneGrace is how long a crashed agent's dead pane stays before it
+	// is closed: 0 = at once, GraceOff = never.
+	DeadPaneGrace time.Duration
+	// Worktree gives a spawn into a git repo its own worktree and branch.
+	// false spawns straight into the dir.
+	Worktree bool
+	// StuckAfter is how long a working pane may stay unchanged before the
+	// agent counts as stuck; 0 = that trigger is off.
+	// The same-error-twice trigger is always on and is not timed.
+	StuckAfter time.Duration
+	// StuckAction is what lattice does to a stuck agent besides labelling it
+	// and telling the admiral: StuckNone (the default) or StuckInterrupt,
+	// which sends Escape once per episode.
+	StuckAction string
+	// AutoTrust pre-marks the dir an agent starts in as trusted in the
+	// tool's own config, so its "do you trust this folder?" dialog never
+	// appears. false leaves the tool to ask.
+	AutoTrust bool
+	// FenceWrites limits a Claude agent in a lattice worktree to writing in
+	// that worktree's <repo>.wt/ dir with its file tools
+	// (permissions.blockWritesOutsideWorkingDirectories). Shell,
+	// MCP and hooks are not fenced. false leaves Claude's own settings.
+	FenceWrites bool
+	// KeepMCP names user-global MCP servers a worker keeps; the rest are
+	// switched off at spawn. [profile.<name>] replaces [defaults].
+	KeepMCP []string
+	// Driver is how lattice runs the agent: DriverTmux (the tool's TUI in a
+	// pane, read from the screen) or DriverACP (the tool's ACP server under
+	// `lattice acp-host`). Empty = not set in config.toml:
+	// the tool profile's own default decides.
+	Driver string
+}
+
+// Drivers for driver = "...". Any other value leaves the driver unchanged,
+// so a typo never switches an agent to a driver nobody asked for.
+const (
+	DriverTmux = "tmux"
+	DriverACP  = "acp"
+)
+
+// ParseDriver returns the canonical driver name for s, or "" when s names
+// none.
+func ParseDriver(s string) string {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case DriverTmux:
+		return DriverTmux
+	case DriverACP:
+		return DriverACP
+	}
+	return ""
+}
+
+// Stuck actions for stuck_action: tell the admiral only (the default), or
+// send Escape to the pane as well. Lattice never kills or parks an agent for
+// being stuck.
+const (
+	StuckNone      = "none"
+	StuckInterrupt = "interrupt"
+)
+
+// GraceOff is DeadPaneGrace for dead_pane_grace = "off".
+const GraceOff time.Duration = -1
+
+// DefaultDeadPaneGrace is dead_pane_grace when unset.
+const DefaultDeadPaneGrace = 5 * time.Minute
+
+// Neutral is the built-in default: no mode, auto-submit, DefaultReadyTimeout,
+// worker playbook on, DefaultDeadPaneGrace, a worktree per agent, auto-trust,
+// the stuck rule's default timeout and no action on stuck.
+func Neutral() Spawn {
+	return Spawn{AutoSubmit: true, ReadyTimeout: DefaultReadyTimeout, Playbook: true, DeadPaneGrace: DefaultDeadPaneGrace, Worktree: true, AutoTrust: true, FenceWrites: true, StuckAfter: status.DefaultStuckAfter, StuckAction: StuckNone}
+}
+
+// DefaultMaxWorking caps how many agents may be working at once before new
+// spawns queue. 0 in config.toml turns the cap off.
+const DefaultMaxWorking = 4
+
+// Prefs is a loaded config file.
+type Prefs struct {
+	Path         string // file it came from (may not exist)
+	defaults     Spawn
+	profiles     map[string]map[string]conf.Value
+	maxWorking   int
+	theme        string
+	still        bool
+	profile      string
+	admiral      string
+	admiralMax   int
+	admiralTools string
+	agentMail    string
+	summary      Summary
+	memory       Memory
+	squad        Squad
+	exec         Exec
+	integrations map[string]Integration
+	ext          map[string]Integration
+	recycle      Recycle
+	resurface    time.Duration
+	usage        map[string]conf.Value
+	pools        map[string]map[string]conf.Value // [pools.<name>], parsed on use
+}
+
+// AdmiralProfile is [admiral] profile: the admiral's tool profile when no
+// flag, env or last choice names one. "" = unset.
+func (p *Prefs) AdmiralProfile() string {
+	if p == nil {
+		return ""
+	}
+	return p.admiral
+}
+
+// AdmiralStandard is [admiral] tools = "standard": a Claude admiral is a
+// standard Claude Code (its own tools, CLAUDE.md, auto-memory) with the
+// lattice tools added, instead of the lattice tools alone.
+const AdmiralStandard = "standard"
+
+// AdmiralTools is [admiral] tools: "lattice" (the default) or "standard".
+func (p *Prefs) AdmiralTools() string {
+	if p == nil || p.admiralTools == "" {
+		return "lattice"
+	}
+	return p.admiralTools
+}
+
+// DefaultAdmiralMax is [admiral] max: how many admirals one lattice may run,
+// main included.
+const DefaultAdmiralMax = 3
+
+// MaxAdmirals is the most [admiral] max may ask for: the palette has three
+// admiral colour slots (main and two more).
+const MaxAdmirals = 3
+
+// AdmiralMax is [admiral] max, DefaultAdmiralMax when unset.
+func (p *Prefs) AdmiralMax() int {
+	if p == nil || p.admiralMax == 0 {
+		return DefaultAdmiralMax
+	}
+	return min(p.admiralMax, MaxAdmirals)
+}
+
+// MaxWorking is [defaults] max_working: the working-agent cap, 0 = no cap.
+func (p *Prefs) MaxWorking() int {
+	if p == nil {
+		return DefaultMaxWorking
+	}
+	return p.maxWorking
+}
+
+// Theme is [defaults] theme: the TUI palette name. "" = the default
+// palette; the name is validated by theme.Load at start-up.
+func (p *Prefs) Theme() string {
+	if p == nil {
+		return ""
+	}
+	return p.theme
+}
+
+// Animation is [defaults] animation: false asks for a still start-up banner
+// (reduced motion). Unset is true.
+func (p *Prefs) Animation() bool { return p == nil || !p.still }
+
+// DefaultProfile is [defaults] profile: the tool profile a lattice_spawn or
+// lattice_squad_spawn uses when the call names none. "" = unset, the call
+// must name one.
+func (p *Prefs) DefaultProfile() string {
+	if p == nil {
+		return ""
+	}
+	return p.profile
+}
+
+// Load reads the config file. A missing file is not an error.
+func Load() (*Prefs, error) {
+	path := Path()
+	d, err := conf.ParseFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	p := &Prefs{Path: path, defaults: Neutral(), profiles: map[string]map[string]conf.Value{}, maxWorking: DefaultMaxWorking, summary: DefaultSummary(), memory: DefaultMemory(), squad: DefaultSquad(), recycle: DefaultRecycle(), resurface: DefaultResurface}
+	if sec, ok := d["defaults"]; ok {
+		p.defaults = applySpawn(p.defaults, sec)
+		if v := conf.Str(sec, "max_working"); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 0 {
+				return nil, fmt.Errorf("%s: max_working %q: want a whole number >= 0", path, v)
+			}
+			p.maxWorking = n
+		}
+		p.theme = strings.TrimSpace(conf.Str(sec, "theme"))
+		if v, ok := conf.Bool(sec, "animation"); ok {
+			p.still = !v
+		}
+		p.profile = strings.TrimSpace(conf.Str(sec, "profile"))
+		if p.agentMail, err = parseAgentMail(sec); err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		if p.recycle, err = applyRecycle(p.recycle, sec, path); err != nil {
+			return nil, err
+		}
+	}
+	if sec, ok := d["summary"]; ok {
+		p.summary = applySummary(p.summary, sec)
+	}
+	if sec, ok := d["memory"]; ok {
+		if p.memory, err = applyMemory(p.memory, sec, path); err != nil {
+			return nil, err
+		}
+	}
+	if sec, ok := d["reports"]; ok {
+		if p.resurface, err = applyReports(p.resurface, sec, path); err != nil {
+			return nil, err
+		}
+	}
+	if sec, ok := d["exec"]; ok {
+		p.exec = applyExec(sec)
+	}
+	if sec, ok := d["squad"]; ok {
+		if p.squad, err = applySquad(p.squad, sec, path); err != nil {
+			return nil, err
+		}
+	}
+	if sec, ok := d["admiral"]; ok {
+		p.admiral = strings.TrimSpace(conf.Str(sec, "profile"))
+		if v := strings.TrimSpace(conf.Str(sec, "max")); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 1 {
+				return nil, fmt.Errorf("%s: [admiral] max %q: want a whole number >= 1", path, v)
+			}
+			p.admiralMax = min(n, MaxAdmirals)
+		}
+		switch v := strings.TrimSpace(conf.Str(sec, "tools")); v {
+		case "", "lattice", AdmiralStandard:
+			p.admiralTools = v
+		default:
+			return nil, fmt.Errorf("%s: [admiral] tools %q: want lattice or standard", path, v)
+		}
+	}
+	p.usage = d["usage"]
+	for name, sec := range d {
+		if n, ok := strings.CutPrefix(name, "profile."); ok && n != "" {
+			p.profiles[n] = sec
+		}
+		if n, ok := strings.CutPrefix(name, "integrations."); ok && n != "" {
+			if p.integrations == nil {
+				p.integrations = map[string]Integration{}
+			}
+			p.integrations[n] = applyIntegration(sec)
+		}
+		if n, ok := strings.CutPrefix(name, "pools."); ok && n != "" {
+			if p.pools == nil {
+				p.pools = map[string]map[string]conf.Value{}
+			}
+			p.pools[n] = sec
+		}
+		if n, ok := strings.CutPrefix(name, "ext."); ok && n != "" {
+			if p.ext == nil {
+				p.ext = map[string]Integration{}
+			}
+			p.ext[n] = applyExt(sec)
+		}
+	}
+	return p, nil
+}
+
+// For returns the effective preferences for a profile:
+// [profile.<name>] > [defaults] > built-in.
+func (p *Prefs) For(profile string) Spawn {
+	if p == nil {
+		return Neutral()
+	}
+	s := p.defaults
+	if sec, ok := p.profiles[profile]; ok {
+		s = applySpawn(s, sec)
+	}
+	return s
+}
+
+// ProfileDriver is the driver the [profile.<name>] section sets, "" when
+// it sets none: [defaults] left out, for opt-in profiles.
+func (p *Prefs) ProfileDriver(profile string) string {
+	if p == nil {
+		return ""
+	}
+	v, _ := p.profiles[profile]["driver"].(string)
+	return ParseDriver(v)
+}
+
+// ToolsDoc returns the [profile.<name>] sections re-keyed to profile names, so
+// tools.LoadWith can use them as a third profile override layer.
+func (p *Prefs) ToolsDoc() conf.Doc {
+	if p == nil {
+		return nil
+	}
+	d := conf.Doc{}
+	maps.Copy(d, p.profiles)
+	return d
+}
+
+func applySpawn(s Spawn, sec map[string]conf.Value) Spawn {
+	if v, ok := sec["mode"]; ok {
+		s.Mode, _ = v.(string)
+	}
+	if v, ok := conf.Bool(sec, "auto_submit"); ok {
+		s.AutoSubmit = v
+	}
+	if v, ok := conf.Bool(sec, "auto_close_done"); ok {
+		s.AutoCloseDone = v
+	}
+	if v, ok := conf.Dur(sec, "auto_close_idle"); ok && v >= 0 {
+		s.AutoCloseIdle = v
+	}
+	if v, ok := sec["dead_pane_grace"].(string); ok && strings.EqualFold(strings.TrimSpace(v), "off") {
+		s.DeadPaneGrace = GraceOff
+	} else if v, ok := conf.Dur(sec, "dead_pane_grace"); ok && v >= 0 {
+		s.DeadPaneGrace = v
+	}
+	if v, ok := conf.Bool(sec, "playbook"); ok {
+		s.Playbook = v
+	}
+	if v, ok := conf.Bool(sec, "worktree"); ok {
+		s.Worktree = v
+	}
+	if v, ok := sec["stuck_after"].(string); ok && strings.EqualFold(strings.TrimSpace(v), "off") {
+		s.StuckAfter = 0
+	} else if v, ok := conf.Dur(sec, "stuck_after"); ok && v > 0 {
+		s.StuckAfter = v
+	}
+	// A value that is not "interrupt" means none, so a typo can never start
+	// pressing keys in an agent's pane.
+	if v, ok := sec["stuck_action"].(string); ok {
+		if strings.EqualFold(strings.TrimSpace(v), StuckInterrupt) {
+			s.StuckAction = StuckInterrupt
+		} else {
+			s.StuckAction = StuckNone
+		}
+	}
+	if v, ok := sec["driver"].(string); ok {
+		if d := ParseDriver(v); d != "" {
+			s.Driver = d
+		}
+	}
+	if v, ok := conf.Bool(sec, "auto_trust"); ok {
+		s.AutoTrust = v
+	}
+	if v, ok := conf.Bool(sec, "fence_writes"); ok {
+		s.FenceWrites = v
+	}
+	if v, ok := conf.Dur(sec, "ready_timeout"); ok && v > 0 {
+		s.ReadyTimeout = v
+	}
+	if v, ok := sec["extra_args"]; ok {
+		s.ExtraArgs, _ = v.([]string)
+	}
+	if v, ok := sec["keep_mcp"]; ok {
+		s.KeepMCP, _ = v.([]string)
+	}
+	if m := conf.Map(sec, "env"); len(m) > 0 {
+		env := make(map[string]string, len(s.Env)+len(m))
+		maps.Copy(env, s.Env)
+		maps.Copy(env, m)
+		s.Env = env
+	}
+	return s
+}

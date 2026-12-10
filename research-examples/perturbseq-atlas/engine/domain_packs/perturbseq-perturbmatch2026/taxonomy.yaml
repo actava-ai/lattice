@@ -1,0 +1,44 @@
+# Report appendix sections, in required order. `ledger` is the engine ledger name;
+# `id_field`/`id_prefix` define unit-local ids; `kind` maps onto engine record types.
+sections:
+  - {heading: Evidence,              ledger: evidence,      kind: evidence,     id_field: evidence_id, id_prefix: E}
+  - {heading: References,            ledger: references,    kind: reference,    id_field: ref_id,      id_prefix: R}
+  - {heading: Biological Findings,   ledger: findings,      kind: finding,      id_field: finding_id,  id_prefix: F}
+  - {heading: Null-Cause Findings,   ledger: null_findings, kind: null_finding, id_field: finding_id,  id_prefix: N}
+  - {heading: Pathways,              ledger: pathways,      kind: derived_view}
+  - {heading: Cell Type Specificity, ledger: cell_types,    kind: derived_view}
+
+required_fields:
+  evidence:      [evidence_id, evidence_slug, cell_type, genes, statistics, description]
+  references:    [ref_id, ref_slug, source, source_type, citation, url, description]
+  findings:      [finding_id, finding_type, summary, why_it_matters, cell_types, genes, comparators, direction,
+                  confidence, evidence_ids, ref_ids, literature_claim, lit_direction, lit_context, lit_novelty,
+                  main_caveats]
+  null_findings: [finding_id, finding_type, null_cause, trust, displacement, summary, why_it_matters, cell_types,
+                  genes, comparators, direction, confidence, evidence_ids, ref_ids, literature_claim,
+                  lit_direction, lit_context, lit_novelty, main_caveats]
+  pathways:      [pathway, finding_ids, cell_type, genes, direction, evidence_ids]
+  cell_types:    [cell_type, finding_ids, summary, evidence_ids, ref_ids]
+
+enums:
+  findings.finding_type: [cell_type_selectivity, cross_perturbation_contrast, convergent_module, buffered_response,
+                          homeostatic_compensation, literature_direction_mismatch, disease_mechanism_refinement,
+                          therapeutic_direction_warning, biomarker_candidate, negative_result, pathway_uncoupling,
+                          other]
+  null_findings.finding_type: [null_cause]
+  "*.confidence": [high, moderate, low, exploratory]
+  "*.lit_direction": [agree, disagree, ambiguous, no_literature, null]
+  "*.lit_novelty": [known, new_context, refinement, gap_filling, novel, null]
+  "*.lit_context[]": [species, cell_type, stage, modality, indirect]
+  null_findings.trust: [effect, weak_evidence_for_null, untrustworthy_null]
+  null_findings.displacement[].axis: [earlier_stage, unsampled_lineage, non_transcriptional_modality,
+                                      viability_abundance, requires_stronger_perturbation, combinatorial,
+                                      specific_allele, genuine_negative]
+  references.source_type: [pubmed, pmc, openalex, review, database, clinicaltrials, other]
+
+# Report body sections that must be present (Markdown headings, any depth).
+report_sections: [Key Biological Findings, Direct Dataset Observations, Literature Context,
+                  Integrated Interpretation, Null and Weak Results, Caveats, References]
+
+# Context vocabulary for validation of cell_type fields: one cell line, one condition.
+contexts: ["DLD-1"]

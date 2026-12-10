@@ -1,0 +1,116 @@
+package conf
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestParse(t *testing.T) {
+	d, err := Parse(`
+top = "x" # comment
+[claude-work]
+command = "claude"
+args = ["--model", "claude-sonnet-5"]
+env = { CLAUDE_CONFIG_DIR = "/h/.claude-work", A = 'b' }
+waiting = ['\[y/n\]', "Do you # want", '\[Paste #\d+'] # comment
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := d["claude-work"]
+	if Str(d[""], "top") != "x" || Str(s, "command") != "claude" {
+		t.Fatalf("%v", d)
+	}
+	if !reflect.DeepEqual(List(s, "args"), []string{"--model", "claude-sonnet-5"}) {
+		t.Fatalf("args %v", List(s, "args"))
+	}
+	if Map(s, "env")["CLAUDE_CONFIG_DIR"] != "/h/.claude-work" || Map(s, "env")["A"] != "b" {
+		t.Fatalf("env %v", Map(s, "env"))
+	}
+	if !reflect.DeepEqual(List(s, "waiting"), []string{`\[y/n\]`, "Do you # want", `\[Paste #\d+`}) {
+		t.Fatalf("waiting %v", List(s, "waiting"))
+	}
+	if _, err := Parse("bad line"); err == nil {
+		t.Fatal("want error")
+	}
+}
+
+func TestBoolAndDur(t *testing.T) {
+	d, err := Parse("yes = true\nno = False\nnum = 3\nt = \"5s\"\nbad = \"fortnight\"\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := d[""]
+	for _, c := range []struct {
+		key     string
+		val, ok bool
+	}{
+		{"yes", true, true}, {"no", false, true}, {"num", false, false}, {"missing", false, false},
+	} {
+		v, ok := Bool(m, c.key)
+		if v != c.val || ok != c.ok {
+			t.Errorf("Bool(%s) = %v,%v want %v,%v", c.key, v, ok, c.val, c.ok)
+		}
+	}
+	if v, ok := Dur(m, "t"); !ok || v != 5*time.Second {
+		t.Errorf("Dur(t) = %v,%v", v, ok)
+	}
+	for _, k := range []string{"bad", "missing"} {
+		if _, ok := Dur(m, k); ok {
+			t.Errorf("Dur(%s) should fail", k)
+		}
+	}
+}
+
+func TestParseMultiLine(t *testing.T) {
+	for _, c := range []struct {
+		name, in string
+		key      string
+		want     any
+	}{
+		{"array split over two lines", "[kagent-x]\nacp = [\"--context\", \"x\",\n  \"--agent\", \"kagent/claude\"]\nafter = \"y\"\n",
+			"acp", []string{"--context", "x", "--agent", "kagent/claude"}},
+		{"one item per line, comments, trailing comma", "[p]\nargs = [\n  \"a\", # first\n  '[b]',\n]\n",
+			"args", []string{"a", "[b]"}},
+		{"inline table over lines", "[p]\nenv = {\n  A = \"1\",\n  B = '2' }\n",
+			"env", map[string]string{"A": "1", "B": "2"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d, err := Parse(c.in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, sec := range d {
+				if v, ok := sec[c.key]; ok && !reflect.DeepEqual(v, c.want) {
+					t.Fatalf("%s = %#v, want %#v", c.key, v, c.want)
+				} else if ok {
+					return
+				}
+			}
+			t.Fatalf("%s missing in %v", c.key, d)
+		})
+	}
+	if _, err := Parse("a = 1\nb = [\"x\",\n\"y\"\n"); err == nil || err.Error() != "line 2: unterminated array" {
+		t.Fatalf("err = %v, want line 2: unterminated array", err)
+	}
+}
+
+// An inline table's value may be an array; ListOf reads it.
+func TestInlineTableHoldsArrays(t *testing.T) {
+	d, err := Parse("[c]\npreflight = { imports = [\"numpy\", \"wsp_kit\"], paths = [\"/lattice/data\"] }\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := Map(d["c"], "preflight")
+	for k, want := range map[string][]string{"imports": {"numpy", "wsp_kit"}, "paths": {"/lattice/data"}} {
+		got, ok := ListOf(m[k])
+		if !ok || strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Errorf("%s = %q (%v), want %q", k, got, ok, want)
+		}
+	}
+	if _, ok := ListOf(`"x"`); ok {
+		t.Error(`ListOf("x"): want not an array`)
+	}
+}

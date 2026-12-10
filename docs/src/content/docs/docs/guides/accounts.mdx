@@ -1,0 +1,78 @@
+---
+title: "Accounts"
+description: "Sign in the Claude and OpenAI accounts campaign units run under."
+---
+
+import AccountLoad from "../../../../components/docs/AccountLoad.astro";
+
+Every campaign unit runs under an account you sign in here, in sandboxes and on this machine alike. A campaign with Claude units does not start without a Claude account, nor one with Codex units without an OpenAI account, and `lattice doctor` says which is missing. Only you run `lattice accounts`: no secret passes through the grid's Claude.
+
+<AccountLoad />
+
+## Claude accounts
+
+Sign in your own, and more to spread units over several subscriptions or API keys:
+
+```sh
+lattice accounts add work            # runs claude setup-token: sign in as that account in the browser
+lattice accounts add team --api-key  # an Anthropic API key
+lattice accounts add ci --paste      # a token or key you already have
+lattice accounts ls                  # kind, units running now, cap, state and quota, with the fix
+lattice accounts test                # a one-line Haiku call under each, which also reads its quota
+```
+
+Each secret is kept in its own 0600 file under `~/.lattice/accounts/` and reaches each sandbox as an ephemeral Modal Secret, for that sandbox's lifetime only. `--max 20` caps how many units one account runs at once, and `lattice accounts rm <name>` forgets one. How units spread over accounts: [Scalability](/docs/concepts/scalability/#accounts-automatic-load-balancing).
+
+Don't put a Claude token in a Modal Secret: a Modal workspace is shared, and everyone's campaigns would run on that one login.
+
+:::caution
+Spreading one person's automated work over several individual Pro or Max subscriptions may be against Anthropic's consumer terms. API keys, or Team and Enterprise seats used by their own people, are the clear route.
+:::
+
+## Quota
+
+`lattice accounts ls` says, under each account, how much of its allowance is used, when it resets and how old that reading is:
+
+```sh
+lattice accounts ls
+# work             Claude subscription claude  12 running  cap 20    ok
+#     5-hour: 42% used, resets 16:06
+#     week: 71% used, resets Thu 09:00
+#     read 3 min ago
+```
+
+What an account shows depends on its kind:
+
+| Account | Shows |
+|---|---|
+| Claude subscription | Its 5-hour and weekly windows, as Claude Code reports them |
+| ChatGPT login | Its 5-hour and weekly windows, as Codex reports them |
+| Claude API key | `pay as you go`, with what lattice's campaigns spent under it today and in the last 7 days |
+| OpenAI key | `pay as you go` (Codex reports tokens, not dollars) |
+
+A reading comes from a call under the account, so lattice never makes one on its own: a call spends the allowance it measures, and the first call of a quiet subscription can start its 5-hour window. Three things read it:
+
+- A campaign's Claude units report their account's quota while they run, at no extra call.
+- `lattice accounts test [name]` reads it with its one-line call. A ChatGPT login is read only this way or by `r` below.
+- In the grid, `A` opens the accounts with a bar for each window (shorter bars on a narrow pane, nothing cut), and `r` there reads every subscription and ChatGPT login again (one short call each; API keys and readings under a minute old are skipped).
+
+An account never read says `quota not read yet`. A window whose reset time has passed says `reset at 16:06 yesterday, not read since`, not its old share. A read that fails changes nothing: the account keeps its last reading and says what its tool answered. Neither provider tells the CLI how much credit an API key has left.
+
+The grid's line of accounts names one account with its tightest window (`● work 12/20, week 71% used`). With several accounts it counts them and names only the ones that need a look, such as an account with a window at 80% or more, in the waiting colour (`● acct4 3, week 92% used  ● 8 ok`). `lattice accounts ls --json` prints the same data for scripts, and the grid's Claude can read it when you ask how much quota is left. With no account signed in, `ls`, `test` and the grid show this machine's own Claude login instead, which Claude in the grid and your local agents use; campaign units never do.
+
+## OpenAI accounts, for Codex
+
+Codex is optional: only a campaign that names it ([Claude and Codex](/docs/guides/claude-and-codex/)) runs units on it, and those units sign in to OpenAI with the accounts below. A local agent (`lattice spawn --profile codex`) needs none of them: it runs under your own `codex login`.
+
+```sh
+npm install -g @openai/codex                                  # Codex units on this machine run it
+lattice accounts add plus --codex                             # a ChatGPT login: runs codex login in ~/.lattice/accounts/codex/plus
+lattice accounts add plus --codex --device-auth               # the same on a machine without a browser
+lattice accounts add oai --codex --api-key                    # an OpenAI API key (--paste or --stdin take one too)
+lattice accounts add gpt --codex --auth-json ~/old/auth.json  # import a ChatGPT login you already have
+lattice accounts test plus                                    # a one-line Codex call under it
+```
+
+A ChatGPT login lives in a folder of its own, apart from your `~/.codex`, so neither refreshes the other's token away. `--auth-json` copies a login you already have into that folder; stop using the original afterwards, since Codex rotates the token when either copy refreshes it. Your own Codex's current login is refused.
+
+Units on this machine use that folder. A sandbox gets a private copy of its `auth.json` only while the login is less than 7 days past its last refresh: Codex refreshes a login about 8 days after the last refresh, a refresh rotates its token, and a sandbox lives at most a day, so no copy is ever refreshed in a sandbox. An older login runs its units on this machine until Codex refreshes it (`lattice accounts ls` says so). As with Claude, neither your own `~/.codex` login nor an `OPENAI_API_KEY` in a shared Modal Secret is used.

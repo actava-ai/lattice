@@ -1,0 +1,176 @@
+[
+ {
+  "ref_id": "R034",
+  "ref_slug": null,
+  "source": "references.json",
+  "source_type": "crossref",
+  "citation": "Joachimiak LA, Kortemme T, Stoddard BL et al. Computational design of a new hydrogen bond network and at least a 300-fold specificity switch at a protein-protein interface J Mol Biol 2006",
+  "url": "https://doi.org/10.1016/j.jmb.2006.05.022",
+  "description": "Computational design of a new hydrogen bond network and at least a 300-fold specificity switch at a protein-protein interface",
+  "doi": "10.1016/j.jmb.2006.05.022",
+  "title": "Computational design of a new hydrogen bond network and at least a 300-fold specificity switch at a protein-protein interface",
+  "authors": [
+   "Joachimiak LA",
+   "Kortemme T",
+   "Stoddard BL",
+   "Baker D"
+  ],
+  "year": 2006,
+  "venue": "J Mol Biol",
+  "pub_status": "peer-reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref)",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R036",
+  "ref_slug": null,
+  "source": "references.json",
+  "source_type": "crossref",
+  "citation": "Donermeyer DL, Weber KS, Kranz DM et al. The study of high-affinity TCRs reveals duality in T cell recognition of antigen: specificity and degeneracy J Immunol 2006",
+  "url": "https://doi.org/10.4049/jimmunol.177.10.6911",
+  "description": "The study of high-affinity TCRs reveals duality in T cell recognition of antigen: specificity and degeneracy",
+  "doi": "10.4049/jimmunol.177.10.6911",
+  "title": "The study of high-affinity TCRs reveals duality in T cell recognition of antigen: specificity and degeneracy",
+  "authors": [
+   "Donermeyer DL",
+   "Weber KS",
+   "Kranz DM",
+   "Allen PM"
+  ],
+  "year": 2006,
+  "venue": "J Immunol",
+  "pub_status": "peer-reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref)",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R043",
+  "ref_slug": null,
+  "source": "references.json",
+  "source_type": "crossref",
+  "citation": "Yosef E, Politi R, Choi MH et al. Computational design of calmodulin mutants with up to 900-fold increase in binding specificity J Mol Biol 2009",
+  "url": "https://doi.org/10.1016/j.jmb.2008.09.053",
+  "description": "Computational design of calmodulin mutants with up to 900-fold increase in binding specificity",
+  "doi": "10.1016/j.jmb.2008.09.053",
+  "title": "Computational design of calmodulin mutants with up to 900-fold increase in binding specificity",
+  "authors": [
+   "Yosef E",
+   "Politi R",
+   "Choi MH",
+   "Shifman JM"
+  ],
+  "year": 2009,
+  "venue": "J Mol Biol",
+  "pub_status": "peer-reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref)",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R046",
+  "ref_slug": null,
+  "source": "references.json",
+  "source_type": "crossref",
+  "citation": "Hu J, Huang X, Ling CC et al. Reducing epitope spread during affinity maturation of an anti-ganglioside GD2 antibody J Immunol 2009",
+  "url": "https://doi.org/10.4049/jimmunol.0901409",
+  "description": "Reducing epitope spread during affinity maturation of an anti-ganglioside GD2 antibody",
+  "doi": "10.4049/jimmunol.0901409",
+  "title": "Reducing epitope spread during affinity maturation of an anti-ganglioside GD2 antibody",
+  "authors": [
+   "Hu J",
+   "Huang X",
+   "Ling CC",
+   "Bundle DR"
+  ],
+  "year": 2009,
+  "venue": "J Immunol",
+  "pub_status": "peer-reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref)",
+  "cited_by_proposal": false
+ },
+ {
+  "ref_id": "R050",
+  "ref_slug": null,
+  "source": "references.json",
+  "source_type": "crossref",
+  "citation": "Allen BD, Mayo SL et al. An efficient algorithm for multistate protein design based on FASTER J Comput Chem 2010",
+  "url": "https://doi.org/10.1002/jcc.21375",
+  "description": "An efficient algorithm for multistate protein design based on FASTER",
+  "doi": "10.1002/jcc.21375",
+  "title": "An efficient algorithm for multistate protein design based on FASTER",
+  "authors": [
+   "Allen BD",
+   "Mayo SL"
+  ],
+  "year": 2010,
+  "venue": "J Comput Chem",
+  "pub_status": "peer-reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref)",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R068",
+  "ref_slug": null,
+  "source": "references.json",
+  "source_type": "crossref",
+  "citation": "Der BS, Jha RK, Lewis SM et al. Combined computational design of a zinc-binding site and a protein-protein interaction: one open zinc coordination site was not a robust hotspot for de novo ubiquitin binding Proteins 2013",
+  "url": "https://doi.org/10.1002/prot.24280",
+  "description": "Combined computational design of a zinc-binding site and a protein-protein interaction: one open zinc coordination site was not a robust hotspot for de novo ubiquitin binding",
+  "doi": "10.1002/prot.24280",
+  "title": "Combined computational design of a zinc-binding site and a protein-protein interaction: one open zinc coordination site was not a robust hotspot for de novo ubiquitin binding",
+  "authors": [
+   "Der BS",
+   "Jha RK",
+   "Lewis SM",
+   "Thompson PM"
+  ],
+  "year": 2013,
+  "venue": "Proteins",
+  "pub_status": "peer-reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref)",
+  "cited_by_proposal": false
+ },
+ {
+  "ref_id": "R088",
+  "ref_slug": null,
+  "source": "references.json",
+  "source_type": "crossref",
+  "citation": "Riley TP, Ayres CM, Hellman LM et al. A generalized framework for computational design and mutational scanning of T-cell receptor binding interfaces Protein Eng Des Sel 2016",
+  "url": "https://doi.org/10.1093/protein/gzw050",
+  "description": "A generalized framework for computational design and mutational scanning of T-cell receptor binding interfaces",
+  "doi": "10.1093/protein/gzw050",
+  "title": "A generalized framework for computational design and mutational scanning of T-cell receptor binding interfaces",
+  "authors": [
+   "Riley TP",
+   "Ayres CM",
+   "Hellman LM",
+   "Singh NK",
+   "Cosiano M",
+   "Cimons JM"
+  ],
+  "year": 2016,
+  "venue": "Protein Eng Des Sel",
+  "pub_status": "peer-reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref)",
+  "cited_by_proposal": true
+ },
+ {
+  "ref_id": "R094",
+  "ref_slug": null,
+  "source": "references.json",
+  "source_type": "crossref",
+  "citation": "Hallen MA, Donald BR et al. comets (Constrained Optimization of Multistate Energies by Tree Search): A Provable and Efficient Protein Design Algorithm to Optimize Binding Affinity and Specificity with Respect to Sequence J Comput Biol 2016",
+  "url": "https://doi.org/10.1089/cmb.2015.0188",
+  "description": "comets (Constrained Optimization of Multistate Energies by Tree Search): A Provable and Efficient Protein Design Algorithm to Optimize Binding Affinity and Specificity with Respect to Sequence",
+  "doi": "10.1089/cmb.2015.0188",
+  "title": "comets (Constrained Optimization of Multistate Energies by Tree Search): A Provable and Efficient Protein Design Algorithm to Optimize Binding Affinity and Specificity with Respect to Sequence",
+  "authors": [
+   "Hallen MA",
+   "Donald BR"
+  ],
+  "year": 2016,
+  "venue": "J Comput Biol",
+  "pub_status": "peer-reviewed",
+  "access_location": "PubMed abstract (efetch); DOI registered (Crossref)",
+  "cited_by_proposal": true
+ }
+]

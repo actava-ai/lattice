@@ -1,0 +1,21 @@
+  Current   Sessions   Issues   Pull requests   Gists
+   cd ~/git/lattice.wt/teams && python3 - <<'EOF' impor… ┃
+                                                                        ┃
+ ● Spec updated. Running the checks before dispatching the builder.     ┃
+                                                                        ┃
+ ~/git/lattice         [⎇ main]                   Session: 100.00 AIC used
+╭──────────────────────────────────────────────────────────────────────╮
+│ Run checks                                                           │
+│ ╭──────────────────────────────────────────────────────────────────╮ │
+│ │ cd ~/git/lattice.wt/teams && make test            │ │
+│ ╰──────────────────────────────────────────────────────────────────╯ │
+│ Do you want to run this command?                                     │
+│                                                                      │
+│ ❯ 1. Yes                                                             │
+│   2. Yes, and don't ask again for `make` commands in this session    │
+│   3. No, and tell Copilot what to do differently (Esc to stop)       │
+│                                                                      │
+│ ↑/↓ to navigate · enter to select · esc to cancel                    │
+╰──────────────────────────────────────────────────────────────────────╯
+ ◎ Working · 54.1 KiB esc esc interrupt
+ctx ████░░░░ 50% (99k/200k)  pool ████░░░░ 54% (6.6/12G)

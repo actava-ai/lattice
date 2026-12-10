@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["item_id", "action", "rationale"],
+  "properties": {
+    "item_id": {"type": "string"},
+    "action": {"enum": ["follow_up", "skip"]},
+    "unit_id": {"type": ["string", "null"]},
+    "brief": {"type": ["string", "null"], "maxLength": 800},
+    "rationale": {"type": "string", "minLength": 1},
+    "information_gain": {"type": ["integer", "null"], "minimum": 1, "maximum": 5},
+    "evidence_gap": {"type": ["integer", "null"], "minimum": 1, "maximum": 5},
+    "novelty": {"type": ["integer", "null"], "minimum": 1, "maximum": 5},
+    "impact": {"type": ["integer", "null"], "minimum": 1, "maximum": 5},
+    "cost": {"type": ["integer", "null"], "minimum": 1, "maximum": 5}
+  },
+  "if": {"properties": {"action": {"const": "follow_up"}}},
+  "then": {"required": ["unit_id", "brief", "information_gain", "evidence_gap", "novelty", "impact", "cost"],
+           "properties": {"unit_id": {"type": "string", "minLength": 1}, "brief": {"type": "string", "minLength": 20},
+                          "information_gain": {"type": "integer"}, "evidence_gap": {"type": "integer"},
+                          "novelty": {"type": "integer"}, "impact": {"type": "integer"}, "cost": {"type": "integer"}}}
+}

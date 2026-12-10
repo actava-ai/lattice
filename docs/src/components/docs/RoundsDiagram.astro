@@ -1,0 +1,41 @@
+---
+// One round of a weight-space programming campaign, as make_campaign.py
+// writes it: N agents that claim directions and deliver models, a rank unit
+// that scores every model with the base and the best so far, and a review
+// that writes the next round's briefs. The last round ends in a report.
+import Figure from "./Figure.astro";
+const agents = Array.from({ length: 10 }, (_, k) => ({ x: 34 + (k % 5) * 22, y: 62 + Math.floor(k / 5) * 22 }));
+---
+
+<Figure caption="One round. Agents claim directions on the board and deliver a model; a rank unit, with no LLM, scores every model on the selection set beside the base and the best so far; a review writes the next round's briefs.">
+  <svg class="lf-svg" viewBox="0 0 740 210" role="img" aria-label="Round r: ten agents deliver models; rank r scores them with the base and the best so far; reflect r writes next.md and best.txt; round r plus one starts from those briefs; the last round ends in a report">
+    <defs>
+      <marker id="rd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" class="lf-arrowhead" /></marker>
+    </defs>
+    <g class="lf-box"><rect x="20" y="20" width="150" height="120" rx="10" /></g>
+    <text class="lf-mono" x="34" y="44">g&lt;r&gt; × 10</text>
+    {agents.map((a) => <rect class="lf-unit" x={a.x} y={a.y} width="16" height="16" rx="3" />)}
+    <text class="lf-sub" x="34" y="126">one GPU each</text>
+    <g class="lf-box quiet"><rect x="20" y="156" width="150" height="34" rx="8" /></g>
+    <text class="lf-sub" x="95" y="177" text-anchor="middle">claim board</text>
+    <path class="lf-line accent dotted" d="M95 156V140" />
+
+    <path class="lf-line" d="M170 80H206" marker-end="url(#rd-arrow)" />
+    <g class="lf-box"><rect x="210" y="46" width="150" height="68" rx="8" /></g>
+    <text class="lf-mono" x="285" y="70" text-anchor="middle">rank&lt;r&gt;</text>
+    <text class="lf-sub" x="285" y="88" text-anchor="middle">cmd, no LLM</text>
+    <text class="lf-sub" x="285" y="104" text-anchor="middle">base, best and each model</text>
+
+    <path class="lf-line" d="M360 80H396" marker-end="url(#rd-arrow)" />
+    <g class="lf-box lattice"><rect x="400" y="46" width="150" height="68" rx="8" /></g>
+    <text class="lf-mono" x="475" y="70" text-anchor="middle">reflect&lt;r&gt;</text>
+    <text class="lf-sub" x="475" y="88" text-anchor="middle">next.md, best.txt</text>
+    <text class="lf-sub" x="475" y="104" text-anchor="middle">directions.md</text>
+
+    <path class="lf-line" d="M550 80H586" marker-end="url(#rd-arrow)" />
+    <g class="lf-box quiet"><rect x="590" y="46" width="130" height="68" rx="8" /></g>
+    <text class="lf-title" x="655" y="74" text-anchor="middle">Round r + 1</text>
+    <text class="lf-sub" x="655" y="94" text-anchor="middle">one brief per agent</text>
+    <text class="lf-note" x="560" y="172" text-anchor="middle">the last round's rank feeds a report instead</text>
+  </svg>
+</Figure>

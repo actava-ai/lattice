@@ -1,0 +1,57 @@
+{
+ "proposal_id": "P004",
+ "finding_type": "mechanism_only",
+ "summary": "Conformational-selection state-occupancy log-odds: over K seeds per arm, count the fraction of predicted G12D and WT binder complexes in a backbone-defined binder-compatible pMHC state s*, form Phi_b = ln-odds(G12D) - ln-odds(WT) with Haldane smoothing, and report Phi_b - Phi_0 where Phi_0 is the same quantity on binder-free pMHC seeds.",
+ "why_it_matters": "It converts a single-residue register or groove-dynamics effect into a seed-countable selectivity term whose functional form predicts ln(K_d,WT/K_d,G12D) under conformer selection, with a label-free failure test.",
+ "cell_types": [
+  "HLA-A*11:01"
+ ],
+ "genes": [
+  "KRAS"
+ ],
+ "comparators": "Sequence length (binder length); cofolder interface confidence; binder-free Phi_0; 9-mer G12D analogue; remote-residue mutant",
+ "direction": "positive",
+ "confidence": "exploratory",
+ "evidence_ids": [
+  "C086",
+  "C087",
+  "C079",
+  "C081",
+  "C072",
+  "C088",
+  "C103",
+  "C078",
+  "C111"
+ ],
+ "ref_ids": [
+  "R165",
+  "R105",
+  "R131",
+  "R028",
+  "R048",
+  "R159",
+  "R152"
+ ],
+ "literature_claim": "Single-residue changes shift pMHC state populations that control TCR engagement; kinetics cannot separate conformer selection from induced fit.",
+ "lit_direction": "ambiguous",
+ "lit_context": [
+  "modality",
+  "cell_type",
+  "indirect"
+ ],
+ "lit_novelty": "new_context",
+ "main_caveats": "Computational observable from a named cofolder at fixed K and an uncalibrated state criterion C; not a binding free energy; mutation_specificity only (engagement not included); backbone-only mask cannot see the side-chain Asp6 mechanism; no designed-binder labels; cofolder bias toward crystal-like states; all evidence abstract-level and untested for designed miniproteins; independence unassessed.",
+ "mechanism": "A binder stabilises a pre-existing peptide-MHC state s*; apparent affinity scales with its population p(s*). If intrinsic affinity for s* is equal across G12D and WT arms, ln(K_d,WT/K_d,G12D) = ln(p_G12D(s*)/p_WT(s*)). A single residue shifts p(s*) through register or groove dynamics, so the population ratio is estimated from seed occupancy.",
+ "math_definition": "For binder b, arms a in {G,W}, seeds k=1..K, x_{a,k}=1 if seed k is in state s* under criterion C (backbone atoms N,CA,C,O of peptide positions 1-10 only): n_a = sum_k x_{a,k}; Phi_b = ln[(n_G+alpha)/(K-n_G+alpha)] - ln[(n_W+alpha)/(K-n_W+alpha)], alpha=1/2 (convention, uncalibrated). Reference term Phi_0 computed identically on binder-free pMHC seeds estimates ln(p_G/p_W). Model link (approximate): ln(K_d,WT/K_d,G12D) = ln(p_G/p_W) + ln(K_s,WT/K_s,G12D); Phi_b tracks the sum only for small occupancies. Phi_b - Phi_0 is a diagnostic only.",
+ "required_inputs": "Binder and peptide-HLA-A*11:01 sequences (G12D VVVGADGVGK, WT VVVGAGGVGK); fixed cofolder and seed set; state criterion C defined on crystal pMHC-I ensemble (set not yet retrieved or counted); K per arm; second sampler with stated force field for NC3; SPR ln(K_d) for any labelled binders (none exist).",
+ "implementation": "(1) Define C on crystal ensemble and report state fraction. (2) For each binder run K seeds per arm (G12D, WT); classify seeds; compute Phi_b. (3) Run binder-free arms for Phi_0. (4) Report Phi_b - Phi_0 with seed-split intervals. (5) Run NC1-NC5.",
+ "expected_cost": "Per-prediction mean $0.05505 (used for budget); median $0.03610 (typical). Assumed K=20 per arm (assumption). Per binder: 2x20=40 predictions = $2.202 mean ($1.444 median). Phi_0 once: 40 predictions = $2.202 mean. Pilot controls NC4 (20 predictions) and NC5 (20) = $2.202 mean. Pilot total 80 predictions = $4.404 mean ($2.888 median). Panel N=100: 4000 predictions = $220.20 mean ($144.40 median). Total with pilot 4080 predictions = $224.60 mean ($147.29 median). Serial wall time 4080 x 43.5 s = 49.3 h mean; 4080 x 28.5 s = 32.3 h median. Unknown: CPU geometric classification, MD cost for NC3, relaxation or rescoring; excluded from totals, not priced at zero.",
+ "applicable_classes": "Carries over to designed 50-80 residue single-chain binders: the binder-free Phi_0 peptide-groove term, seed occupancy method, backbone mask. Does not carry over: TCR CDR3 and antibody CDR large-amplitude induced fit (C105, C092), which a rigid miniprotein may not share; binder-side contribution must be measured. All cited claims are untested for designed miniproteins.",
+ "positive_controls": "No external positive control with a known state preference for G12D pair exists in corpus; must be sourced externally before panel use. Structural control: 9-mer vs 10-mer register on the same allele (C086) should give non-zero Phi_0; zero Phi_0 means C is not detecting registers.",
+ "negative_controls": "NC1 (LABEL-FREE): split-half seed null on WT arm; artifact if |Phi_split| >= |Phi_G12D - Phi_WT| across panel; cost 0 extra. NC2 (LABEL-FREE): binder replaced by a non-interacting placeholder of equal length; artifact if Phi_b distribution unchanged (objective reads peptide not binder); cost 20 predictions = $1.101 mean. NC3: second sampler (MD, stated force field, cf. C088/C089); artifact if sign disagreement on pilot set; cost unknown. NC4: G12D 9-mer analogue; artifact if large Phi_0 change from length alone; cost 20 predictions = $1.101 mean. NC5: remote solvent-exposed non-anchor mutation in G12D background; artifact if Phi_0 shift exceeds NC1 spread; caveat C083/R122 means a failure may be real biology.",
+ "confounders": "Cofolder training bias toward crystal-like states (target-state selection bias); binder length and contact count co-varying with occupancy; sampler and force-field choice (C088, C089); peptide register (9-mer vs 10-mer) must be held fixed within comparison; Haldane alpha and K as arbitrary choices.",
+ "falsifying_result": "Any of: (1) NC1 split-half |Phi_split| >= G12D-WT difference across pre-specified panel; (2) Phi_b uncorrelated with measured ln(K_d,WT/K_d,G12D) for labelled binders; (3) slope of measured ln(K_d,WT/K_d,G12D) on Phi_b inconsistent with 1 after error propagation (consistency margin uncalibrated); (4) NC3 sign disagreement between samplers on pilot set.",
+ "baseline_comparison": "Sequence length: fixed 10-mer peptides give zero peptide-length variance, so the comparison is on binder length across the panel. Cofolder interface confidence B_conf on same complexes. Report Spearman of Phi_b with L_b and with B_conf; with labels, fit ln(K_d ratio) on L_b + B_conf with and without Phi_b, requiring cross-validated improvement by a pre-fixed margin (uncalibrated). Without labels: fit Phi_b on (L_b, contact count, B_conf); high R^2 (cut-off uncalibrated, set before panel) means Phi_b is a monotone proxy and not an objective.",
+ "objective_scope": "mutation_specificity",
+ "independence_from_tombstoned": "unassessed"
+}

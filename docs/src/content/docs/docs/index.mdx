@@ -1,0 +1,42 @@
+---
+title: "Lattice docs"
+description: "Install Lattice, run your first campaign, and learn how it spreads agents over your accounts and machines."
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+Lattice runs coding agents at scale: a few side by side on this machine, or a campaign of thousands in Modal, Daytona or E2B sandboxes, balanced across every subscription and API key you sign in. Start with the install, then ask your own Claude for the work in plain words.
+
+## Get started
+
+<CardGrid>
+  <LinkCard title="Overview" description="What Lattice is and what it runs." href="/docs/get-started/overview/" />
+  <LinkCard title="Install" description="Go, tmux and Claude Code, then one make command." href="/docs/get-started/install/" />
+  <LinkCard title="Quickstart" description="Open the grid and start two agents." href="/docs/get-started/quickstart/" />
+  <LinkCard title="First campaign" description="Sign in accounts, add a Modal pool and ask for 500 units." href="/docs/get-started/first-campaign/" />
+</CardGrid>
+
+## Concepts
+
+<CardGrid>
+  <LinkCard title="Architecture" description="Your Claude, the dashboard, campaigns, boxes and accounts." href="/docs/concepts/architecture/" />
+  <LinkCard title="Scalability" description="How units fill machines and balance across accounts." href="/docs/concepts/scalability/" />
+  <LinkCard title="Composability" description="Harnesses, models and workflows." href="/docs/concepts/composability/" />
+  <LinkCard title="Context" description="Cards, fresh agents and context modes." href="/docs/concepts/context/" />
+</CardGrid>
+
+## Reference and help
+
+<CardGrid>
+  <LinkCard title="Commands" description="Every command and flag." href="/docs/reference/commands/" />
+  <LinkCard title="Campaign file" description="Every key of a campaign file." href="/docs/reference/campaign-file/" />
+  <LinkCard title="Troubleshooting" description="Symptoms and their fixes." href="/docs/help/troubleshooting/" />
+</CardGrid>
+
+## Research examples
+
+<CardGrid>
+  <LinkCard title="Analyze a Perturb-seq screen" description="Write a domain pack for your screen and check the first three reports." href="/docs/examples/one-agent-per-perturbation/" />
+  <LinkCard title="Run a protein design campaign" description="Follow 4,027 backbones through computational screening to a panel of 20 candidates." href="/docs/examples/kras-protein-design/" />
+  <LinkCard title="Weight-space programming" description="Many agents improve a network by editing its weights." href="/docs/examples/weight-space-programming/" />
+</CardGrid>

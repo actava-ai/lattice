@@ -1,0 +1,32 @@
+---
+// One card, one agent: a card moves from queued to working, may wait on you,
+// and is done only when Lattice runs its done-check and the check passes.
+import Figure from "./Figure.astro";
+const steps = [
+  { x: 20, title: "Queued", sub: "waits for a slot" },
+  { x: 176, title: "Working", sub: "a fresh agent" },
+  { x: 332, title: "Waiting on you", sub: "a question or approval" },
+];
+---
+
+<Figure caption="Done is a command's exit code, not the agent's opinion: Lattice runs the card's done-check when the agent says it has finished.">
+  <svg class="lf-svg" viewBox="0 0 740 130" role="img" aria-label="A card moves from queued to working, may wait on you, then Lattice runs its done-check; it is done when the check passes, and back to working when it fails">
+    <defs>
+      <marker id="cl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" class="lf-arrowhead" /></marker>
+    </defs>
+    {steps.map((s) => (
+      <g class="lf-box"><rect x={s.x} y="30" width="136" height="54" rx="8" /><text class="lf-title" x={s.x + 68} y="54" text-anchor="middle">{s.title}</text><text class="lf-sub" x={s.x + 68} y="72" text-anchor="middle">{s.sub}</text></g>
+    ))}
+    <g class="lf-line" marker-end="url(#cl-arrow)">
+      <path d="M156 57H172" />
+      <path d="M312 57H328" />
+      <path d="M468 57H500" />
+      <path d="M600 57H624" />
+    </g>
+    <g class="lf-box lattice"><path d="M550 27L600 57L550 87L500 57Z" /></g>
+    <text class="lf-sub strong" x="550" y="61" text-anchor="middle">check</text>
+    <g class="lf-box done"><rect x="628" y="30" width="96" height="54" rx="8" /><text class="lf-title" x="676" y="61" text-anchor="middle">Done</text></g>
+    <path class="lf-line lf-dashed" d="M550 87V108H244V88" marker-end="url(#cl-arrow)" />
+    <text class="lf-note" x="400" y="124" text-anchor="middle">a failed check sends the card back to work</text>
+  </svg>
+</Figure>

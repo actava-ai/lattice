@@ -1,0 +1,60 @@
+---
+// One research case on the home page: an opening (kicker, title, a short intro and links) over a hero
+// image faded in from the left, then the evidence, usually two figures side by side.
+// The intro goes in the default slot and the evidence in the "evidence" slot.
+import type { ImageMetadata } from "astro";
+
+interface Props {
+  kicker: string;
+  title: string;
+  href: string;
+  report: string;
+  hero: ImageMetadata;
+  // CSS background position / size for the hero beside the intro, e.g. "right 15% center / auto 125%",
+  // and on narrow screens, where it becomes a band above the intro.
+  heroFit?: string;
+  heroFitNarrow?: string;
+}
+const { kicker, title, href, report, hero, heroFit = "right center / cover", heroFitNarrow = "center / cover" } = Astro.props;
+---
+<div class="case-study">
+  <header class="opening" style={{ "--hero": `url("${hero.src}") ${heroFit} no-repeat`, "--hero-narrow": `url("${hero.src}") ${heroFitNarrow} no-repeat` }}>
+    <div class="intro">
+      <p class="kicker">{kicker}</p>
+      <h3>{title}</h3>
+      <slot />
+      <div class="case-links">
+        <a class="read" href={href}>Run a campaign</a>
+        <a class="read" href={report}>Read the study</a>
+      </div>
+    </div>
+  </header>
+  <div class="evidence">
+    <slot name="evidence" />
+  </div>
+</div>
+
+<style>
+  .opening { position: relative; isolation: isolate; overflow: hidden; background: #f6f2f1; color: #302830; }
+  .opening::before { content: ""; position: absolute; inset: 0 0 0 50%; z-index: -1; background: var(--hero);
+    mask-image: linear-gradient(90deg, transparent, #000 30%); }
+  .intro { position: relative; max-width: 61%; padding: clamp(22px, 4vw, 44px); }
+  .intro .kicker { color: #725664; font-size: 12px; }
+  .intro h3 { color: #332730; font-size: clamp(25px, 3.1vw, 41px); line-height: 1.1; margin: 10px 0 16px; }
+  .intro :global(p:not(.kicker)) { font-size: 15px; line-height: 1.58; }
+  .case-links { margin-top: 15px; }
+  .case-links .read { color: #733952; }
+  .evidence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .evidence :global(figure) { position: relative; min-width: 0; margin: 0; padding: clamp(18px, 2.5vw, 30px); }
+  .evidence :global(figure + figure) { border-left: 1px solid var(--line); }
+  .evidence :global(h4) { margin: 0 0 13px; font: 500 18px/1.3 var(--font-display); color: var(--ink); }
+  .evidence :global(figure > img) { display: block; width: 100%; height: auto; background: white; }
+  .evidence :global(figure > svg) { display: block; width: 100%; height: auto; }
+  .evidence :global(figcaption) { margin-top: 12px; font-size: 14px; line-height: 1.55; color: var(--text); }
+  @media (max-width: 680px) {
+    .intro { max-width: none; padding: 132px 20px 24px; }
+    .opening::before { inset: 0 0 auto 0; height: 185px; background: var(--hero-narrow); mask-image: linear-gradient(#000 0%, #000 55%, transparent 99%); }
+    .evidence { grid-template-columns: 1fr; }
+    .evidence :global(figure + figure) { border-left: 0; border-top: 1px solid var(--line); }
+  }
+</style>

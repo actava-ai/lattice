@@ -1,0 +1,28 @@
+# Report appendix sections, in required order (see the reference pack for field semantics).
+sections:
+  - {heading: Evidence,               ledger: evidence,          kind: evidence,     id_field: evidence_id, id_prefix: E}
+  - {heading: References,             ledger: references,        kind: reference,    id_field: ref_id,      id_prefix: R}
+  - {heading: Biological Findings,    ledger: findings,          kind: finding,      id_field: finding_id,  id_prefix: F}
+  - {heading: Candidate Gene Ranking, ledger: candidate_ranking, kind: derived_view}
+
+required_fields:
+  evidence:          [evidence_id, evidence_slug, cell_type, genes, statistics, description]
+  references:        [ref_id, ref_slug, source, source_type, citation, url, description]
+  findings:          [finding_id, finding_type, summary, why_it_matters, cell_types, genes, comparators, direction,
+                      confidence, evidence_ids, ref_ids, literature_claim, lit_direction, lit_context, lit_novelty,
+                      main_caveats]
+  candidate_ranking: [rank, gene, confidence, finding_ids, evidence_ids, ref_ids, rationale]
+
+enums:
+  findings.finding_type: [causal_gene_nomination, alternative_candidate, mechanism_hypothesis, pleiotropy,
+                          locus_complexity, negative_result, other]
+  "*.confidence": [high, moderate, low, exploratory]
+  "*.lit_direction": [agree, disagree, ambiguous, no_literature, null]
+  "*.lit_novelty": [known, new_context, refinement, gap_filling, novel, null]
+  "*.lit_context[]": [species, cell_type, stage, modality, indirect]
+  references.source_type: [pubmed, pmc, openalex, review, database, clinicaltrials, other]
+
+report_sections: [Locus Summary, Candidate Genes, Literature Context, Causal Gene Assessment, Caveats, References]
+
+# Context vocabulary for cell_type(s) fields: the locus traits.
+contexts: ["2-Hydroxy-3-methylbutyric acid", "5-Hydroxy-L-tryptophan", "Androsterone sulfate / Epiandrosterone Sulfate", "Betaine", "C3f, complement C3 derived peptide", "Cholesterol", "D-Glucose", "Didemethylcitalopram", "Homocysteine", "Hypercholesterolemia", "Hypoxanthine", "Iron", "Ischemic stroke", "L-Alanine / L-Asparagine", "L-Tyrosine", "Linoleic acid", "Linoleic acid / 5,8-Tetradecadienoic acid", "Similar to 3-Hydroxyisovalerylcarnitine", "Thyroxine", "Urea", "alcohol consumption measurement", "alpha-Ketoisovaleric acid", "androgenetic alopecia", "asthma", "atrial fibrillation", "balding measurement", "blood metabolite measurement", "breast carcinoma", "bringing up phlegm, sputum or mucus on most days, self-reported", "cerebrovascular accident", "chronic obstructive pulmonary disease", "coronary artery disease", "glycine measurement", "high density lipoprotein cholesterol measurement", "hypertension", "isobutyrylcarnitine", "lean body mass", "low density lipoprotein cholesterol measurement", "osteoarthritis, hip", "plateletcrit", "polycythemia vera", "psoriasis", "rheumatoid arthritis", "schizophrenia", "skin carcinoma", "sphingolipid measurement", "triglyceride measurement", "type II diabetes mellitus", "ulcerative colitis", "unipolar depression", "wet macular degeneration"]

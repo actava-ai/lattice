@@ -1,0 +1,62 @@
+{
+ "proposal_id": "P001",
+ "finding_type": "mechanism_only",
+ "summary": "Measured G12D-vs-WT dissociation-rate asymmetry of a designed single-chain binder on HLA-A*11:01, reported alongside engagement (dwell on G12D) and k_on asymmetry, as a kinetic specificity objective.",
+ "why_it_matters": "Targets the one-residue discrimination directly with a measured kinetic quantity, and separates engagement from mutation specificity, which the structural route does not.",
+ "cell_types": [
+  "HLA-A*11:01",
+  "designed_miniprotein (proposed; not in corpus)"
+ ],
+ "genes": [
+  "KRAS"
+ ],
+ "comparators": "sequence length (length-only ranking); cofolder interface-confidence (G12D complex vs WT complex)",
+ "direction": "maximise D_off(b) among binders with E(b) above an uncalibrated engagement floor",
+ "confidence": "exploratory",
+ "evidence_ids": [
+  "C206",
+  "C207",
+  "C208",
+  "C209",
+  "C210",
+  "C211",
+  "C212",
+  "C213",
+  "C216",
+  "C217"
+ ],
+ "ref_ids": [
+  "R001",
+  "R003",
+  "R037",
+  "R052",
+  "R098",
+  "R116",
+  "R135",
+  "R141",
+  "R146",
+  "R180"
+ ],
+ "literature_claim": "Dissociation-rate differences between variant and wild-type peptides track activation and discrimination in TCR systems (C207, C210), so a dwell-time asymmetry is plausible as a single-residue readout; it is not shown for designed binders.",
+ "lit_direction": "ambiguous",
+ "lit_context": [
+  "cell_type",
+  "modality",
+  "indirect"
+ ],
+ "lit_novelty": "new_context",
+ "main_caveats": "(1) Computational observable vs physical free energy: D_off is a ln ratio of measured dissociation rates under one assay setting (buffer, temperature, immobilisation, analyte format). It is not a binding free energy. RT*D_off approximates a DeltaDeltaG only if k_on is equal and the transition state is unchanged. No structure predictor enters the primary objective. (2) Affinity identity: ln(K_D,WT/K_D,G12D) = D_off + D_on, so D_off equals affinity selectivity only when D_on is near-constant across binders. (3) Literature conflict: R037/C209 reports kinetics not correlating with function; R135/C213-C214 reports >10^6-fold affinity gain preserving G12D discrimination via indirect electrostatics, so selectivity may not be a dwell-time property. (4) Force-based results (C210, C211) do not transfer to solution SPR/BLI. (5) Not established without wet-lab labels: whether D_off predicts G12D-selective function in any designed binder; no labelled panel exists in this campaign (N009, N011). (6) Abstract-level evidence only; full texts of R135, R052 and R146 not opened. R146 is a preprint and concerns an antibody Fab, not a pMHC binder.",
+ "mechanism": "A binder whose contacts include the substituted peptide residue (D6 on the mutant arm, G6 on wild type) could show a different dissociation rate when the residue changes, so that the G12D-selective dwell time is measurable as an off-rate ratio at fixed binder. Whether a de novo 50-80 residue scaffold reaches the substituted position at all is unknown.",
+ "math_definition": "For binder b and peptide p in {G12D, WT}, let k_off(b,p) and k_on(b,p) be global 1:1 fit rate constants from reference-subtracted sensorgrams (empty HLA-A*11:01 reference). Define: D_off(b) = ln k_off(b,WT) - ln k_off(b,G12D); D_on(b) = ln k_on(b,G12D) - ln k_on(b,WT); E(b) = -ln k_off(b,G12D). Identity: ln(K_D,WT/K_D,G12D) = D_off(b) + D_on(b), K_D = k_off/k_on. Primary (uncalibrated): S(b) = D_off(b) if E(b) >= tau_E, else undefined. tau_E is uncalibrated; calibrate it from the inter-replicate spread of E on a pilot panel. Uncertainty: sigma(D_off) = sqrt(sigma_WT^2 + sigma_G12D^2) on the ln scale from independent replicate injections. No scalar combination of (E, D_off, D_on) is pre-registered.",
+ "required_inputs": "Monomeric, SEC-verified single-chain binder (purified); refolded HLA-A*11:01/b2m with KRAS G12D decamer (VVVGADGVGK) and WT decamer (VVVGAGGVGK) from the same HLA lot; peptide-free or irrelevant-peptide HLA-A*11:01 reference; an SPR or BLI instrument with monovalent analyte format.",
+ "implementation": "Assay, not computation: immobilise pMHC at controlled low density (two densities, to test avidity); run binder concentration series at 25 C in HBS-EP; global 1:1 fit with fit-quality gates set before the run; >= 3 independent replicates per binder per peptide; include empty-HLA and irrelevant-peptide references on each chip. Right-censor off-rates slower than the dissociation window and report them as bounds, not values.",
+ "expected_cost": "Computational comparator only (not proposed for execution here): for the cofolder baseline, N binders x 3 complexes (G12D, WT, empty groove) x 3 seeds = 9N predictions. Illustrative N = 50 (assumption, not a design parameter): 450 predictions. Mean $0.05505 x 450 = $24.77; median $0.03610 x 450 = $16.25. I use the median as the typical-case figure and the mean as the budget figure. Serial wall time at mean 43.5 s: 450 x 43.5 s = 19,575 s = 5.4 h. Sequence-length baseline: CPU only; rate unknown. Wet-lab cost: unknown. The corpus has no per-assay SPR/BLI, expression, purification or refolding cost; the missing numbers are cost per kinetic series, cost per binder prep, and cost per pMHC refold. Relaxation, MD or FEP: not part of this objective; unknown if added.",
+ "applicable_classes": "Carries over: the groove-binding geometry of a pMHC ligand and the role of peptide residues in off-rate are general; the controls (empty groove, irrelevant peptide, density series) apply directly to a 50-80 residue binder. Does not carry over: TCR off-rates (C206 k_off 2.6e-2 s^-1) are a benchmark, not a prior for a designed binder, which may be much slower or faster and may exceed the instrument window. Catch-bond and force results (C210, C211, C216) are TCR-specific and force-based, so they do not transfer to solution kinetics. Antibody Fab dwell times (C217) are a different format and epitope. Designed binders are small, so the peptide's solvent-exposed D6 side chain may be out of contact range entirely.",
+ "positive_controls": "No positive control for this objective exists in the corpus. Assay-level control: reproduce a published two-fold or larger off-rate difference between variant peptides on the same instrument, using a reference system with reported kinetics (R003 gives 10-50-fold for class II, a different system). Design-level control, if one is ever made: a binder with a deliberately placed contact to D6, which should show a D_off signal; none is proposed here.",
+ "negative_controls": "(a) LABEL-FREE: fit-quality and mass-transport gate. If the global 1:1 fit residuals or Rmax consistency across concentrations fail the pre-set gate, or k_off changes by more than 2-fold across the two immobilisation densities, the binder's D_off is an artifact and must be excluded. This fires with no selectivity label. (b) Empty-groove and irrelevant-peptide reference: if the binder's k_off to empty HLA-A*11:01 or to an irrelevant 9-mer on the same allele is within replicate noise of its G12D k_off, the dissociation measured is generic to the MHC or to the surface, and E(b) is invalid. (c) Replicate-noise: if the SD of D_off across independent injections of one binder is at least the median |D_off| across the panel, the objective has no resolving power on that panel. (d) LABEL-FREE covariance check: if D_off is near-linear in D_on + D_off (i.e. the measured ln K_D selectivity has near-zero D_on variance), D_off is a monotone function of affinity selectivity and adds no kinetic information; report and treat as a renaming of affinity.",
+ "confounders": "Avidity from dimerisation or multimerisation of the binder; rebinding during dissociation (BLI); mass transport limitation; immobilisation chemistry or orientation that alters the G12D and WT surfaces differently; differences in pMHC stability or peptide occupancy between G12D and WT refolds (the pMHC's own peptide off-rate can differ and be read as binder dwell); temperature and buffer drift; lot-to-lot HLA variation.",
+ "falsifying_result": "On a pre-registered panel of binders with measured D_off and an independently measured G12D-selective functional or cell-binding readout (the selectivity label, to be supplied later), the objective is falsified if either (i) the bootstrap 95% CI of Spearman(D_off, selectivity label) includes zero, or (ii) the AUROC of D_off for selective vs non-selective binders does not exceed the AUROC of a length-only ranking by a margin fixed before the experiment. The margin is uncalibrated. Separately, if the covariance check (negative control d) shows D_off collapses to affinity selectivity, the objective is falsified as a kinetic objective, regardless of the label result.",
+ "baseline_comparison": "Sequence length: rank binders by length (and by a length-only logistic model) on the same panel; the objective must exceed this in AUROC and must retain a non-zero partial correlation with the selectivity label conditional on length. Cofolder interface confidence: compute the interface-confidence value for the G12D complex and the WT complex with the same cofolder setting; the objective must retain partial correlation conditional on the cofolder difference. Neither comparison can be run until a labelled panel exists, which this campaign does not have.",
+ "objective_scope": "both",
+ "independence_from_tombstoned": "unassessed"
+}

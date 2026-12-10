@@ -1,0 +1,70 @@
+---
+// The frame every non-docs page shares: head, theme, nav and footer. The docs under /docs/
+// are Starlight's; light and dark follow the same setting (localStorage "starlight-theme").
+import "../styles/home.css";
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/lattice-mark.svg" type="image/svg+xml" />
+    <script is:inline>
+      // Same key and values as Starlight, so these pages and the docs share one setting.
+      (() => {
+        const stored = localStorage.getItem("starlight-theme");
+        const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = stored === "light" || stored === "dark" ? stored : system;
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="brand">
+        <a href="/" aria-label="Lattice home">
+          <img class="on-light" src="/lattice.svg" alt="" height="32" />
+          <img class="on-dark" src="/lattice-on-ink.svg" alt="" height="32" />
+        </a>
+        <span>by</span>
+        <a href="https://www.actava.ai/" aria-label="ACTAVA home">
+          <img class="on-light" src="/actava-logo.svg" alt="" height="14" />
+          <img class="on-dark" src="/actava-logo-on-ink.svg" alt="" height="14" />
+        </a>
+      </div>
+      <nav class="links" aria-label="Main">
+        <a href="/docs/">Docs</a>
+        <a href="/#research">Research</a>
+        <a href="/blog/">Blog</a>
+        <a href="https://github.com/actava-ai/lattice">GitHub</a>
+        <button class="theme" type="button" aria-label="Switch between light and dark">
+          <svg class="sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
+          <svg class="moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+        </button>
+      </nav>
+    </header>
+
+    <slot />
+
+    <footer>
+      <span>Lattice is open source under the MIT license. Built by <a href="https://actava.ai">ACTAVA</a> on <a href="https://github.com/sturlabragason/fleet">fleet</a> by Sturla Bragason.</span>
+      <nav aria-label="Footer"><a href="/docs/">Docs</a><a href="https://github.com/actava-ai/lattice">GitHub</a><a href="https://actava.ai">actava.ai</a></nav>
+    </footer>
+
+    <script is:inline>
+      document.querySelector(".theme")?.addEventListener("click", () => {
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem("starlight-theme", next);
+      });
+    </script>
+  </body>
+</html>

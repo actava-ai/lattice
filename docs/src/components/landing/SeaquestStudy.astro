@@ -1,0 +1,36 @@
+---
+import BarChart from "./BarChart.astro";
+import CaseStudy from "./CaseStudy.astro";
+import frame from "../../../../research-examples/weight-space-programming/figures/seaquest-hero.png";
+import network from "../../assets/cases/seaquest-network.png";
+
+interface Props { title: string; href: string; report: string; }
+const { title, href, report } = Astro.props;
+
+// Mean score over the same 1,000 episodes, from the write-up's Seaquest results.
+const rows = [
+  { label: "PPO, 100M steps", value: 5.6 },
+  { label: "GPT-6 Astra", value: 52.8 },
+  { label: "Claude Fable 5.2", value: 66.1 },
+  { label: "PPO, 500M steps", value: 88.9 },
+  { label: "Lattice", value: 136.8, ours: true },
+];
+---
+<CaseStudy kicker="Weight-space programming" title={title} href={href} report={report} hero={frame}
+  heroFit="right center / auto 100%" heroFitNarrow="right 20px top 14px / auto 112px">
+  <p>Lattice coordinated 44 agents editing, by hand and without gradients, the small network that steers a submarine in MinAtar Seaquest. They claimed different ideas on a shared board, tested their edits, and used the first round’s results to guide the second. The picture is a frame of their final network playing.</p>
+  <Fragment slot="evidence">
+    <figure>
+      <h4>Mean score over 1,000 episodes</h4>
+      <BarChart rows={rows} max={150} ticks={[0, 50, 100, 150]}
+        aria="Seaquest mean score over 1,000 episodes: PPO at 100 million steps 5.6, GPT-6 Astra 52.8, Claude Fable 5.2 66.1, PPO at 500 million steps 88.9, Lattice 136.8" />
+      <figcaption>Each bar is a policy network scored over the same 1,000 episodes. The agents’ edits doubled the best starting network, Claude Fable 5.2’s, and passed PPO trained for 500 million steps.</figcaption>
+    </figure>
+    <figure>
+      <h4>Four fixes from four agents, stacked</h4>
+      <img src={network.src} width={network.width} height={network.height} alt="The final Seaquest policy network with four edits coloured on the connections they rewrote." loading="lazy" />
+      <figcaption>The final network, with each edit coloured on the weights it rewrote: (1) a two-rows-ahead veto, (2) direction-aware danger detectors, (3) off-post recovery and (4) surfacing when trapped at row 1. Each came from a different agent and touches different weights, which is why they stack.</figcaption>
+    </figure>
+  </Fragment>
+</CaseStudy>
+

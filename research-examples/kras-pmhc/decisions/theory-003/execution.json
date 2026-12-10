@@ -1,0 +1,30 @@
+{
+  "status": "rejected",
+  "cost_usd": 0.751713,
+  "validation": {
+    "unit_id": "falsify-002",
+    "ok": false,
+    "errors": [
+      "leakage.deny_pattern: 1 withheld-source pattern(s) matched: ['229cf6fa3a62']"
+    ],
+    "warnings": [
+      "inline.finding_not_in_body: M001",
+      "context.unknown@claims/C066: cell_type='generic_ppi'",
+      "context.unknown@claims/C056: cell_type='generic_ppi'",
+      "context.unknown@claims/C053: cell_type='generic_ppi'",
+      "context.unknown@claims/C067: cell_type='generic_ppi'",
+      "context.unknown@claims/C068: cell_type='generic_ppi'",
+      "context.unknown@mechanisms/M001: cell_types='pmhc_complex'"
+    ],
+    "error_codes": {
+      "leakage.deny_pattern": 1
+    },
+    "records": {
+      "references": 5,
+      "claims": 5,
+      "mechanisms": 1,
+      "proposals": 0,
+      "falsification": 10
+    }
+  }
+}

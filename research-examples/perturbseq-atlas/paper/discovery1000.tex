@@ -1,0 +1,466 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newpxtext,newpxmath}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress,super]{natbib}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!50!black]{hyperref}
+\usepackage{caption}
+\DeclareCaptionLabelSeparator{pipe}{ $|$ }
+\captionsetup{labelsep=pipe,font=small,labelfont=bf,singlelinecheck=false}
+\usepackage{titlesec}
+\usepackage{enumitem}
+
+\titleformat{\section}{\large\bfseries}{}{0pt}{}
+\titleformat{\subsection}{\normalsize\bfseries}{}{0pt}{}
+\titleformat{\paragraph}[runin]{\normalsize\bfseries}{}{0pt}{}[.]
+\titlespacing*{\section}{0pt}{12pt}{4pt}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+\setlength{\parskip}{2pt}
+\setlength{\bibsep}{1pt}
+% Large multi-panel figures share a page with the surrounding results.
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\figurename}{Fig.}
+\captionsetup[figure]{name=Fig.}
+\newcommand{\panel}[1]{\textbf{#1},}
+\newcommand{\gene}[1]{\textit{#1}}
+
+\title{\textbf{Two thousand AI agents map the transcriptional consequences of a genome-scale
+Perturb-seq screen across brain cell types}}
+\author{ACTAVA}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Single-cell CRISPR screens now measure far more biology than their authors can interpret. Here we
+assigned one autonomous AI agent to each of the 2{,}046 perturbations of an \emph{in vivo} Perturb-seq screen across
+mouse brain cell groups. Each agent published an evidence-linked report, and the reports were verified, adjudicated
+against the literature and synthesized into an atlas of 12{,}543 findings and 10{,}270 cross-perturbation claims,
+at a model cost of \$0.19 per perturbation. Independent checks matched 96.8\% of numeric statements to the data and
+resolved 99.3\% of 12{,}719 citations. The atlas shows that loss of \gene{Srebf2} and of \gene{Tsc1} drives one
+cholesterol-synthesis module in opposite directions in the same neuron groups. It also shows that the RB1 and E2F4
+repressors restrain distinct G1/S and G2/M programs almost exclusively in one thalamic glutamatergic population, and
+that \gene{Grin2a} and \gene{Grin2b} loss push an activity-regulated program in opposite directions in cortical
+neurons. Controls show that the agents reason from data. Literature agreement collapses when perturbation labels
+are shuffled (9.5\% to 0.2\%). Cited genes replicate in a withheld replicate of a newly released screen as well
+as their statistics predict. On 60 GWAS loci, agents name the curated causal gene 85\% of the time, against 63\%
+for the nearest gene. Literature grounding grows almost linearly with the number of agents, whereas a single agent
+plateaus. At equal cost, however, synthesis, verification and adaptive follow-up did not improve the best
+discoveries.
+\end{abstract}
+
+% =============================================================================================================
+Pooled CRISPR screens with single-cell transcriptomic readouts perturb thousands of genes and record their effects
+across dozens of cell types \emph{in vivo}\cite{shi2026}. The resulting tables hold millions of
+perturbation--cell-type--gene effects, of which a paper typically interprets a few dozen. Most of a screen is
+never examined.
+
+One way to remove this bottleneck is to distribute interpretation: one AI agent per perturbation, each writing a
+grounded report, with collaboration only afterwards through a shared corpus of reports\cite{sun2026}. We built on
+that design and asked three questions. What does a complete, auditable pass over a genome-scale screen discover?
+How can findings produced by language-model agents be trusted? And which parts of a distributed pipeline earn their
+cost? We ran the pipeline on all 2{,}046 perturbations of the Shi \emph{et al.} screen\cite{shi2026} and report its
+principal discoveries. We also report controls that test whether the agents reason from data rather than from
+memory, three datasets beyond the reference screen, and matched-budget ablations of the pipeline (Fig.~1a).
+
+% =============================================================================================================
+\section{Results}
+
+\subsection{A complete and verified pass over the screen}
+Every perturbation received an accepted report (Fig.~1b). Each agent ran in an isolated sandbox whose only network
+route was a proxy that blocked the screen's own preprint (Methods). Reports contain 12{,}543 findings, a median of 6
+per perturbation, and 5{,}070 explicit null findings that explain why a perturbation had no detectable effect.
+Negative results and cross-perturbation contrasts are the most common finding types (Fig.~1c). Synthesis linked
+8{,}562 findings into 10{,}270 claims spanning at least two perturbations each, and recorded 3{,}435 contradictions
+between findings.
+
+We verified the reports independently of the agents (Fig.~1d). Of 5{,}424 numeric statements about the reporting
+perturbation, 96.8\% matched the data table. A further 902 numbers described comparator perturbations named in the
+same evidence row, and matched those. Citations resolved in 99.3\% of 12{,}719 cases and supported the cited
+statement in 96.9\%. No accepted report came from a transcript containing the preprint. The main wave cost \$391.89.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_atlas.pdf}
+\caption{\textbf{A reasoning atlas of a genome-scale Perturb-seq screen.} \panel{a} Pipeline. Each perturbation is
+analysed by one agent in an isolated sandbox whose only network route is a filtering proxy; agents never
+communicate. Reports are verified, adjudicated against the literature and synthesized into cross-perturbation
+claims. \panel{b} Findings per perturbation across the 2{,}046 reports; dashed line, median. \panel{c} The eight most
+common finding types. \panel{d} Independent verification: numeric statements re-checked against the data
+($n=5{,}424$), citations resolved and checked for support ($n=12{,}719$), and transcripts scanned for the withheld
+preprint.}
+\end{figure}
+
+\subsection{Discoveries}
+Table~1 lists the best-supported discoveries, each with the principal reservation of a blinded judge. Four are shown
+with the underlying data in Fig.~2.
+
+\paragraph{A bidirectional cholesterol-synthesis module}
+Knockdown of \gene{Srebf2} lowered the SREBP2 cholesterol-synthesis module, and knockdown of \gene{Tsc1}, which
+releases mTORC1 and thereby activates SREBP processing\cite{porstmann2008,duvel2010}, raised it. Both effects
+appeared in the same five midbrain, thalamic and hypothalamic neuron groups (Fig.~2a). \gene{Ldlr} was the most
+strongly affected gene in both directions. Each direction alone is expected. Together they show that
+the mTORC1--SREBP2 axis is active and bidirectionally controlled in these neurons \emph{in vivo}, and they identify
+the cell groups in which it can be read out.
+
+\paragraph{Two arms of E2F repression in thalamic neurons}
+In TH Prkcd Grin2c Glut neurons (group 151), loss of \gene{Rb1} or \gene{E2f4} derepressed replication and
+DNA-repair genes (44 and 47 genes at FDR $<0.1$, nearly all up). Responses elsewhere were weak or absent. The two
+repressors controlled different genes (Fig.~2b). \gene{Rb1} loss derepressed the G1/S licensing set (\gene{Mcm2},
+\gene{Mcm3}, \gene{Mcm6}, \gene{Cdt1}, \gene{Pcna}, \gene{Ccne2}). \gene{E2f4} loss derepressed G2/M, kinetochore
+and repair genes (\gene{Cenph}, \gene{Dsn1}, \gene{Ncapd2}, \gene{Polq}, \gene{Blm}, \gene{Rad18}). The two sets
+shared a single significant gene. Loss of the activator \gene{E2f1} (253 nuclei) or of \gene{E2f5} (117 nuclei)
+had no effect. This division between pocket-protein/E2F and DREAM repression is known from proliferating cells;
+here it appears in postmitotic neurons and is confined to one cell type. The main caveats are 79 nuclei for
+\gene{Rb1} and no detectable on-target knockdown for \gene{E2f4}.
+
+\paragraph{Opposing NMDA-receptor subunits}
+In layer 2/3 IT cortical neurons, 27 genes responded to \gene{Grin2a} loss. Most were activity-regulated genes
+induced by the loss, such as \gene{Nptx2}, \gene{Bdnf}, \gene{Ptgs2} and \gene{Inhba}, consistent with the
+hyperexcitability of \gene{Grin2a}-deficient models. \gene{Grin2b} loss moved only 2 of the 27 genes in the same
+direction and lowered \gene{Nptx2}, \gene{Bdnf}, \gene{Penk}, \gene{Ptgs2} and \gene{Cckbr} (Fig.~2c). The two
+GluN2 subunits therefore have opposite transcriptional consequences in the same neurons. The evidence is at the
+program level: no individual \gene{Grin2b} effect reached significance.
+
+\paragraph{CTCF, NIPBL and the protocadherin clusters}
+In group 151, knockdown of \gene{Ctcf} or \gene{Nipbl} repressed most members of the \gene{Pcdhb} and \gene{Pcdhg}
+clusters (Fig.~2d). This is consistent with the role of CTCF and cohesin loading in protocadherin promoter choice.
+Knockdown of the cohesin subunits \gene{Stag2} and \gene{Smc1a} shifted the same genes only slightly and rarely
+significantly. \gene{Smc3} and \gene{Pds5a} produced no response, which more likely reflects weak knockdown than
+biology.
+
+\paragraph{A caution about responsive cell groups}
+Unrelated perturbations (\gene{Ascc3}, \gene{Brd4}, \gene{Srrm2}) produced their downstream responses in the same few
+groups (155, 151, 191), whereas cortical IT and hippocampal groups showed almost none. Part of the cell-type
+specificity in the atlas may therefore reflect group-level detection power or a shared stress state rather than
+perturbation-specific biology. Discoveries confined to group 151 should be read with this in mind. The first of the 56
+follow-up experiments the system proposed tests the \gene{Rb1} program in the ten other measured groups against
+control perturbations with similar cell numbers.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig2_discoveries.pdf}
+\caption{\textbf{Discoveries from the atlas.} Heat maps show log$_2$ fold change versus non-targeting controls;
+dots mark FDR $<0.1$. \panel{a} Cholesterol-synthesis genes after \gene{Srebf2} or \gene{Tsc1} knockdown in five
+neuron groups (155 MB Glut, 151 TH Prkcd Grin2c Glut, 066 and 110 hypothalamic, 191 MB P MY GABA); genes shown are
+significant in at least one condition. \panel{b} G1/S licensing and G2/M/repair genes after knockdown of E2F-pathway
+genes in group 151. \panel{c} Genes responding to \gene{Grin2a} knockdown (FDR $<0.1$) in L2/3 IT neurons, against
+their response to \gene{Grin2b} knockdown; orange, opposite direction. \panel{d} Protocadherin-cluster genes
+significant after knockdown of any of the first four regulators in group 151; the line separates regulators
+predicted to converge from controls.}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption*{\textbf{Table 1 | Best-supported discoveries.} Items with judged support $\geq3$ (1--5 scale) and the
+judge's principal reservation. Group numbers follow the screen's cell-group taxonomy.}
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.5\linewidth}X@{}}
+\toprule
+Discovery & Main reservation \\
+\midrule
+\gene{Srebf2} loss lowers, and \gene{Tsc1} loss raises, one cholesterol-synthesis module in the same five neuron
+groups. & Combines two expected effects; its value is the \emph{in vivo} bidirectional readout. \\
+\gene{Rb1} and \gene{E2f4} loss derepress replication and repair genes (44 and 47 at FDR $<0.1$) almost only in group
+151; \gene{E2f1} loss has no effect. & No detectable on-target \gene{E2f4} knockdown; \gene{Rb1} rests on 79 nuclei. \\
+\gene{Rb1} loss hits the G1/S set, \gene{E2f4} loss the G2/M and repair set; one gene overlaps. & Canonical G2/M genes
+(\gene{Top2a}, \gene{Plk1}, \gene{Ccnb1}) are not significant. \\
+In L2/3 IT neurons, \gene{Grin2b} loss moves only 2 of 27 \gene{Grin2a}-responsive genes the same way. & Program-level
+evidence; no single significant \gene{Grin2b} gene. \\
+\gene{Ctcf} and \gene{Nipbl} loss repress the \gene{Pcdhb}/\gene{Pcdhg} clusters in group 151. & \gene{Stag2} and
+\gene{Smc1a} effects are weak; \gene{Smc3}/\gene{Pds5a} nulls may be weak knockdown. \\
+\gene{Zeb1} loss in group 151 derepresses an epithelial junction program (\gene{Ap1m2}, \gene{Stxbp2},
+\gene{F11r}); all 15 responders up. & 173 nuclei in one group; no measurable knockdown. \\
+\gene{Atp2b1} and \gene{Atp2a2} loss share a 9-gene activity-like module; \gene{Ppp3ca} loss opposes it. &
+\gene{Fos} is induced by nine unrelated perturbations in this group. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Agents reason from the data}
+To test whether agents derive conclusions from the data or from what they know about a gene, we re-analysed 150
+perturbations with labels permuted within the screen and 150 with labels drawn from outside it. An adjudicator blind
+to the arm graded the results. Literature agreement among primary findings fell from 9.5\% (50/525) to 1.8\% (9/489)
+and 0.2\% (1/480) (Fig.~3a; two-sided Fisher's exact test, $P=6\times10^{-8}$ and $8\times10^{-14}$). Findings
+without literature support rose from 46.5\% to 82.1\%. An agent that recalled conclusions independently of the data
+would not lose agreement when only the labels change.
+
+The agents also recovered the published biology. Of 55 findings reported in the screen's preprint, the reports
+recovered 53 at least partially and 16 fully. They did so under a fixed, conservative grader that credits the prior
+distributed-agent system\cite{sun2026} with 55 and 18 (Fig.~3c). The atlas's claim layer contains 89.2\% of that
+system's 555 cross-perturbation claims, against 9.2\% under gene-label shuffles. Absolute literature-agreement rates
+depend strongly on the grader. Ours rates 10.1\% of high-confidence findings as agreeing with the literature (95\%
+CI 7.8--13.1\%, $n=503$), and 13.2\% of the prior system's findings, which its own grader had rated at 29.3\%
+(Fig.~3f).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig3_controls.pdf}
+\caption{\textbf{Controls and comparisons.} \panel{a} Literature flags of primary findings for true labels and for
+labels shuffled within or out of the screen ($n=525$, 489, 480). \panel{b} Grounded literature calls against
+workload for a single agent and for one agent per perturbation, mean of three seeds; dashed, prior
+system\cite{sun2026}. \panel{c} Recovery of the 55 findings reported in the screen's preprint, scored by the same
+grader for this study and the prior system. \panel{d} Balanced accuracy of predicting the number of differentially
+expressed genes of 272 held-out perturbations; dots, replicates; bars, medians; diamonds, prior system.
+\panel{e} Recall@50 for ranking depleted perturbations, with the atlas corpus redacted of cell counts or not.
+\panel{f} Literature agreement of high-confidence findings (mean and 95\% CI), and of the prior system's findings
+under our grader and under its own.}
+\end{figure}
+
+\subsection{Generalization beyond the reference screen}
+We ran the same engine on three further datasets (Fig.~4). The first was a CRISPRi Perturb-seq screen in DLD-1 cells
+released in July 2026\cite{perturbmatch2026}, after the model's likely training data. We withheld one of its two
+replicates. The agents analysed all 300 perturbations (98.7\% numeric match). Genes they cited as significant kept
+their direction in the withheld replicate 96.2\% of the time and reached FDR $<0.05$ in 49.2\% of cases, against
+40.4\% for all significant genes of the same perturbations. A baseline matched for statistical strength replicated
+at 50.9\% (Fig.~4a). The agents therefore cite genes that replicate as well as their statistics predict, but show no
+selectivity beyond effect size.
+
+The second dataset was a drug screen. On pseudobulk responses to 60 drugs from Tahoe-100M\cite{tahoe2025}, hidden
+behind opaque codes, agents inferred each compound's mechanism. A judge without tools found 14 of 60 calls at least
+pathway-level correct, against 5 of 60 under a permuted key ($P=0.022$; Fig.~4b). The agents usually recovered the
+perturbed pathway, such as MAPK output for MEK, RAF and RAS inhibitors, but rarely the molecular target (3 of 60).
+
+The third dataset was not a perturbation screen. Each unit was a GWAS locus from the Open Targets Genetics gold
+standards\cite{mountjoy2021}: 60 high-confidence loci across 51 traits, each listing every protein-coding gene within
+500\,kb of the sentinel variant (median 11.5 candidates). The agents had literature and gene-function databases but
+no access to the gold standards, or to locus-to-gene scores trained on them. They ranked the curated causal gene
+first at 51 of 60 loci (85\%), against 63\% for the nearest gene and 11\% at random (Fig.~4c). Agents were right and
+the nearest gene wrong at 14 loci, and the reverse held at 1 (exact McNemar test, $P=0.001$). Most misses chose a
+paralogue or a neighbour (\gene{IDO2} for \gene{IDO1}, \gene{GUCY1A1} for \gene{GUCY1B1}). Because the gold genes
+come from literature curation, this experiment tests evidence integration rather than blind discovery.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig4_generality.pdf}
+\caption{\textbf{Generalization.} \panel{a} Replication in the withheld replicate of a CRISPRi screen released after
+the model's likely training data: genes cited by agents, all significant genes of the same perturbations, and a
+baseline matched for statistical strength. \panel{b} Mechanism calls for 60 blinded drugs, judged against the true
+compound key and a permuted key. \panel{c} Causal-gene identification at 60 GWAS loci; $P$, exact McNemar test of
+agents against the nearest gene.}
+\end{figure}
+
+\subsection{What scale buys}
+Literature grounding grew with the number of agents. A single agent's grounded literature calls rose to about 90 at
+a workload of 10 pairs and then stalled, falling to 23 at 893 pairs. The distributed atlas grounded 901 pairs at
+that workload, and its growth was almost linear (Fig.~3b), as previously reported\cite{sun2026}.
+
+Querying the atlas helped less. Agents predicting the number of differentially expressed genes of 272 held-out
+perturbations reached a median balanced accuracy of 0.678 with the atlas corpus and 0.686 without it (Fig.~3d). For
+ranking perturbations by their depletion from the tissue, the atlas raised recall@50 from 0.16 to 0.24 (Fig.~3e).
+Here the corpus had to be redacted: reports quote cell numbers, and abundance is the depletion signal itself.
+Without redaction, recall@50 was 0.26. The prior system's corpus mentions counts or depletion in 7{,}824 of 18{,}603
+evidence rows\cite{sun2026}, so shared corpora can carry evaluation labels in ways that are easy to miss.
+
+At equal cost, the stages after the per-perturbation wave did not improve the best discoveries (Fig.~5a). We compared
+six pipelines:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item A: a single agent given the per-perturbation wave's budget;
+  \item B: the per-perturbation wave alone;
+  \item C: B plus synthesis;
+  \item D: C plus adjudication and verification;
+  \item E: D plus three planner-chosen waves of adaptive follow-up;
+  \item D+: D plus the same follow-up spend allocated in one non-adaptive pass.
+\end{itemize}
+A blinded judge rated each pipeline's top 30 items, and all confidence intervals overlapped. Synthesis placed claims
+in 19 of the top 30 without raising the score. The single agent stopped after spending \$0.41 of a \$391.89 allowance
+and was not worse on this measure. The judge rates only the best items, though: coverage, grounding and
+auditability exist only in the per-perturbation pipelines.
+
+Prioritization did concentrate attention. A three-lane empirical-null scorer\cite{efron2004} placed two-thirds of
+the total score in the top decile of 3{,}748 relational findings. Top findings came from every stratum of
+perturbation footprint, including perturbations with no significant downstream genes (Fig.~5b). An entity graph
+built over all findings recovered 16 of the 20 most convergent biological concepts of the prior system's graph
+(Fig.~5c). Proteasome, integrated-stress-response and cholesterol-synthesis programmes were each implicated by 44 to
+70 perturbations. Under the same blinded judge used for the matched-budget comparison, atlas ranks 1--30 scored 2.88,
+ranks 50--59 scored 2.37, ranks 120--129 scored 2.00 and top single-agent findings scored 2.32. A deterministic
+facet score built from the findings' structured fields predicted the judge's ratings as well as the model's own
+interest grade (Spearman's $\rho=0.39$ for both, $n=30$; 0.41 combined).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig5_budget.pdf}
+\caption{\textbf{Budgets, prioritization and convergence.} \panel{a} Judged quality (mean of novelty, support and
+priority, 1--5) of each pipeline's top 30 items with bootstrap 95\% CIs; model cost below each pipeline. A, single
+agent; B, one agent per perturbation; C, + synthesis; D, + verification; E, + adaptive follow-up; D+, + equal-cost
+non-adaptive follow-up. \panel{b} Top-decile relational findings by perturbation footprint (significant downstream
+genes), per 1{,}000 findings. \panel{c} Number of perturbations implicating each of the prior system's twelve most
+convergent biological concepts with a positive effect, in our entity graph and in theirs.}
+\end{figure}
+
+% =============================================================================================================
+\section{Discussion}
+A complete pass over a genome-scale Perturb-seq screen by one agent per perturbation was cheap, verifiable and
+productive. It produced several mechanistically coherent discoveries:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item bidirectional control of a cholesterol-synthesis module;
+  \item a cell-type-restricted division of labour within E2F repression in postmitotic neurons;
+  \item opposite transcriptional roles for two NMDA-receptor subunits;
+  \item CTCF- and NIPBL-dependent expression of the protocadherin clusters.
+\end{itemize}
+Most of these extend established biology into new cell types \emph{in vivo}, and several rest on a few hundred nuclei
+in one cell group. They are best read as prioritized hypotheses, each with an explicit evidence chain.
+
+Three results bear on how such systems should be built and judged. First, controls matter more than scale:
+identity shuffles, a withheld replicate of a newly released screen, blinded compounds and curated GWAS loci show
+that the agents reason from data, and by how much. Second, shared corpora can leak evaluation labels, and
+literature agreement depends on the grader, so both must be fixed before systems are compared. Third, the value of
+distributing analysis lies in coverage and auditability. At equal cost, synthesis, verification and adaptive
+follow-up did not improve the few best discoveries.
+
+\paragraph{Limitations}
+All agents used one model family. The screen's preprint may predate the model's training data, and retrieval can be
+blocked but memory cannot; the shuffle control and the newly released screen bound this effect. Grading and judging
+were done by language models, calibrated against published labels where they exist; no human expert ratings were
+collected. Several discoveries are confined to one highly responsive cell group. Costs are reported model costs and
+are conservative.
+
+% =============================================================================================================
+\section{Methods}
+
+\paragraph{Data}
+We used the differential-expression table released with the screen\cite{shi2026} (pseudobulk effects of 2{,}046
+perturbations in 23 cell groups) without repeating upstream processing. Agents read immutable views of this table:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item the full table;
+  \item a training view with 272 held-out perturbations removed;
+  \item two label-shuffled views reusing published relabelings;
+  \item a view without cell counts, for depletion ranking.
+\end{itemize}
+View directories carry keyed names, so an agent bound to one view cannot derive the path of another.
+
+\paragraph{Agents}
+Each perturbation was analysed by a Claude Code agent (v2.1.308; Claude Haiku~5.5) running with full tool
+permissions inside a single-use Modal Sandbox, as an unprivileged user. The sandbox's only permitted network
+destination was a tunnel to a TLS-intercepting proxy in the orchestrating container. The proxy refused requests and
+responses that matched the dataset's deny-list (the preprint and its derivative records). Agents received the
+perturbation's name, the view, literature and database tools, and a report contract derived from the prior system's
+generation prompt. Reports have six ledgers (findings, evidence, references, pathways, cell types, null findings),
+and every finding must cite evidence rows.
+
+A validator checked schema and grounding, re-computed statistics, and scanned for withheld identifiers; a failing
+report received one repair turn. The agent's transcript streamed out of the sandbox as it was written. After the run
+it was scanned for withheld identifiers, and any attempt with a hit was discarded and regenerated. Up to 60 agents
+ran concurrently under Temporal workflows, with admission control on cost and rate limits. Accepted attempts were
+published as immutable releases.
+
+\paragraph{Synthesis, entities and prioritization}
+Findings were indexed (BM25) and grouped into neighbourhoods by shared genes, explicit comparators, signature
+similarity and pathway membership. Consolidation agents merged candidate relations into claims, each keeping at least
+two findings from at least two perturbations.
+
+An entity wave (no tools) named the conceptual entities each of 17{,}613 findings implicates, with an effect status
+(affected, implicated, buffered, mixed, absent, uncertain, compared). This wave cost \$5.67. Rule-based
+deduplication followed the prior system's documented fixes. It applied a within-kind normalization key, an acronym
+map and targeted cross-kind clusters, merging 778 surface forms into 9{,}260 concepts. Support is the number of
+distinct perturbations implicating a concept with a positive effect status.
+
+A deterministic facet score combined five components, minus a penalty for caveat terms:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item novelty, from literature flags;
+  \item impact, from finding type;
+  \item confidence;
+  \item evidence breadth;
+  \item convergence across perturbations, from the entity graph.
+\end{itemize}
+A model-graded interest score (Claude Haiku~5.5) was blended with it for ranking. Relational findings were also
+scored by a three-lane empirical-null prefilter (local false-discovery rate\cite{efron2004}), reimplemented from the
+prior system's description.
+
+\paragraph{Verification and literature adjudication}
+Numeric statements in evidence rows were parsed and compared with the view: log fold change within rounding, and
+FDR within one order of magnitude. Citations were resolved through PubMed E-utilities and the PMC identifier converter. A literature
+adjudicator (Claude Sonnet~5.5), blind to the agent's own flag, classified high-confidence findings as agree,
+inferred, disagree or no literature. It used the prior system's grader vocabulary and was calibrated on its published
+labels.
+
+\paragraph{Controls and evaluations}
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item \emph{Identity shuffle:} 150 perturbations analysed under labels permuted within the screen and 150 under
+  labels from outside it.
+  \item \emph{Recovery:} the 71 findings of the screen's preprint, graded with the prior system's criteria by a
+  fixed grader applied to both systems.
+  \item \emph{Scaling:} single agents given the prior system's target lists ($N$ = 1--893 pairs; seeds 17, 29, 43),
+  against placements from the distributed atlas.
+  \item \emph{Held-out prediction and depletion ranking:} query agents with and without a frozen corpus built from
+  the training view, three replicates each. The depletion corpus was redacted of cell counts.
+  \item \emph{Blinded judging:} a no-tools judge (Claude Opus~5.5) rated stories rendered in a common format, blind
+  to their source, for novelty, support and priority on a 1--5 scale.
+\end{itemize}
+
+\paragraph{Generalization datasets}
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item \emph{CRISPRi screen\cite{perturbmatch2026}:} the agents analysed replicate 1 (300 units); replicate 2 stayed
+  orchestrator-side.
+  \item \emph{Tahoe-100M\cite{tahoe2025}:} 60 drugs with annotated mechanisms (at most 3 per class, 25 classes),
+  coded C001--C060; the key never left the orchestrator.
+  \item \emph{GWAS:} 60 high-confidence gold-standard loci\cite{mountjoy2021}, sampled with at most two per trait
+  and at least 1\,Mb apart, with all protein-coding genes whose TSS lies within 500\,kb (GENCODE v44). Open Targets
+  and locus-to-gene tools were withheld and deny-listed.
+\end{itemize}
+Each dataset entered as a pack declaring its view's column roles, so no dataset-specific engine code was needed.
+
+\paragraph{Matched budgets}
+Group A received an allowance equal to B's spend. Groups E and D+ received equal follow-up budgets (\$15.62 and
+\$14.90). Each group's top 30 items, by the same priority rule, were judged blind; 95\% CIs are from 2{,}000
+bootstrap resamples.
+
+\paragraph{Statistics}
+Fisher's exact and McNemar's exact tests are two-sided. Spearman correlations are reported with sample sizes.
+
+\paragraph{Cost accounting}
+All model costs are those reported by the agent runtime under subscription access. Turns stopped at the time limit
+are booked at an upper bound from transcript tokens. The study cost \$1{,}291.65 in total:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item per-perturbation wave, \$391.89;
+  \item synthesis, \$257.73;
+  \item adjudication, \$69.31;
+  \item shuffle controls, \$168.25;
+  \item generalization datasets, \$39.82 (Tahoe-100M and the CRISPRi screen; the GWAS wave added \$3.01);
+  \item follow-up, \$30.23;
+  \item grading, \$31.92.
+\end{itemize}
+
+\paragraph{Security}
+A security review after the experiments found two gaps. Agents could have bypassed the egress filter with direct
+connections, and could in principle have rewritten their own transcripts. Both are now closed by the sandboxing
+described above. A retrospective audit of all 10{,}272 attempts (158{,}730 tool calls) found no proxy bypass, no
+transcript write and no access to another data view.
+
+\section*{Data availability}
+The atlas, the 100 top-ranked discoveries, 10{,}270 evidence chains, 3{,}435 contradictions, 5{,}070 null findings,
+56 proposed follow-up experiments, the entity graph, evaluation summaries and per-campaign costs are recorded in the study workspace.
+
+\section*{Code availability}
+The engine, the domain packs and the figure scripts are released.
+
+% =============================================================================================================
+\renewcommand{\refname}{References}
+\begin{thebibliography}{9}
+\small
+\bibitem{shi2026} Shi \emph{et al.} Genome-scale \emph{in vivo} Perturb-seq screen. \emph{bioRxiv}
+https://doi.org/10.64898/2026.03.16.711480 (2026).
+\bibitem{sun2026} Sun, A. \emph{et al.} Distributed AI agents enable comprehensive discovery of biological insights
+at scale. \emph{bioRxiv} https://doi.org/10.64898/2026.10.15.759436 (2026).
+\bibitem{porstmann2008} Porstmann, T. \emph{et al.} SREBP activity is regulated by mTORC1 and contributes to
+Akt-dependent cell growth. \emph{Cell Metab.} \textbf{8}, 224--236 (2008).
+\bibitem{duvel2010} D\"uvel, K. \emph{et al.} Activation of a metabolic gene regulatory network downstream of mTOR
+complex 1. \emph{Mol. Cell} \textbf{39}, 171--183 (2010).
+\bibitem{perturbmatch2026} Yeung \emph{et al.} Joint analysis of multiply perturbed cells improves statistical power
+and cost efficiency in Perturb-seq screens. \emph{bioRxiv} https://doi.org/10.64898/2026.07.10.737863 (2026).
+\bibitem{tahoe2025} Zhang, J. \emph{et al.} Tahoe-100M: a giga-scale single-cell perturbation atlas for
+context-dependent gene function and cellular modeling. \emph{bioRxiv} (2025).
+\bibitem{mountjoy2021} Mountjoy, E. \emph{et al.} An open approach to systematically prioritize causal variants and
+genes at all published human GWAS trait-associated loci. \emph{Nat. Genet.} \textbf{53}, 1527--1533 (2021).
+\bibitem{efron2004} Efron, B. Large-scale simultaneous hypothesis testing: the choice of a null hypothesis.
+\emph{J. Am. Stat. Assoc.} \textbf{99}, 96--104 (2004).
+\end{thebibliography}
+
+\end{document}

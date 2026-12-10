@@ -1,0 +1,127 @@
+# Scored tasks (paper replication). Inputs bind template variables in the paper's prompts ({{name}}):
+#   {view: <name>}          the view's data file, mounted read-only in the container
+#   {derived: <name>}       a small file computed by the orchestrator (written into the agent's inputs/)
+#   {pack_file: <path>}     a file from this pack (written into the agent's inputs/)
+# `per_target`: the paper ran one agent per target; the target list input is split into one-row files.
+# Ground truth paths are relative to the reference repo and are only read by the orchestrator's scorer.
+tasks:
+  holdout_deg_count:
+    prompt: tasks/holdout-prediction/deg-count-prompt.md
+    deliverables: [trace.md, answer.txt]
+    inputs:
+      training_de_path: {view: train}
+      training_counts_path: {derived: holdout_training_counts}
+      target_list_path: {pack_file: tasks/holdout-prediction/deg-count-targets.csv}
+    per_target: {input: target_list_path, column: target_name}
+    check: deg_count
+    truth: data/inputs/holdout/measurements.csv
+    corpus_policy: tasks/holdout-prediction/distributed_policy.md   # distributed arm only (eval start --corpus)
+  depletion_odd_seed:
+    prompt: tasks/depletion-odd-seed/prompt.md
+    deliverables: [trace.md, answer.txt]
+    inputs:
+      input_parquet: {view: nocounts}
+    check: depletion
+    truth: data/inputs/depletion/top150_depletion_151_TH_Prkcd_Grin2c_Glut_predicted_group.csv
+    corpus_policy: tasks/depletion-odd-seed/distributed_policy.md   # distributed arm only (eval start --corpus)
+    corpus_deliverables: [review_ledger.tsv]
+  literature_flag:
+    # Independent literature adjudication of report findings (R2/R3 grader). Items and the view slice are
+    # chosen per task by the orchestrator; the slice is written under a neutral name so the grader cannot
+    # tell which arm (unshuffled / shuffled) a finding came from.
+    prompt: tasks/literature-flag/prompt.md
+    deliverables: [trace.md, answer.jsonl]
+    inputs:
+      de_path: {view_subset: inputs/de_rows.parquet}
+      items_path: {items: inputs/findings.jsonl}
+    check: jsonl_records
+    schema: schemas/literature_flag.schema.json
+    id_field: item_id
+  scaling_literature_flags:
+    # R4 single-agent workload sweep: one agent flags every eligible (target, cell type) pair of N assigned
+    # targets against the literature (the paper's four-direction task, verbatim). Target sets and eligible
+    # pairs are supplied per run by the orchestrator.
+    prompt: tasks/literature-flags/prompt.md
+    deliverables: [q3_cell_type_specificity.jsonl, q3_references.jsonl, q3_evidence.jsonl, q3_methods.md]
+    inputs:
+      input_parquet: {view: full}
+      target_manifest: {targets: {path: inputs/targets.json, key: gene_targets}}
+    check: target_pairs
+    rows_file: q3_cell_type_specificity.jsonl
+    # A single agent may decline to flag pairs it did not review (rather than default them to No Literature);
+    # coverage is reported with the result. Unreviewed pairs count as ungrounded calls.
+    allow_missing: true
+  claim_proposal:
+    # Synthesis: cross-unit claims per neighborhood (items built by the engine from a frozen release).
+    prompt: tasks/claim-proposal/prompt.md
+    deliverables: [trace.md, answer.jsonl]
+    inputs:
+      items_path: {items: inputs/neighborhoods.jsonl}
+    check: jsonl_records
+    schema: schemas/claim_proposal.schema.json
+    id_field: item_id
+    post_check: claim_proposal
+  claim_consolidation:
+    prompt: tasks/claim-consolidation/prompt.md
+    deliverables: [trace.md, answer.jsonl]
+    inputs:
+      items_path: {items: inputs/components.jsonl}
+    check: jsonl_records
+    schema: schemas/claim_consolidation.schema.json
+    id_field: item_id
+    post_check: claim_consolidation
+  atlas_top_findings:
+    # Group A baseline: one agent over a unit set (data slice), ranked top-30 findings in ledger-like fields.
+    prompt: tasks/atlas-top-findings/prompt.md
+    deliverables: [trace.md, answer.jsonl]
+    inputs:
+      de_path: {view_subset: inputs/de_rows.parquet}
+      units_path: {items: inputs/units.jsonl}
+    check: jsonl_records
+    schema: schemas/atlas_top_findings.schema.json
+    id_field: item_id
+    post_check: atlas_top_findings
+  survey_top30:
+    # R8 single-agent arm: the reference's top-30 survey prompt (verbatim), one agent over the full screen.
+    prompt: tasks/survey-top30/prompt.md
+    deliverables: [report.md]
+    inputs:
+      atlas_path: {view: full}
+    check: ranked_report
+    check_args:
+      file: report.md
+      n: 30
+      fields: [Novelty Score, Support Score, Priority Score, Title, Core Idea, Significance, Prior expectation,
+               Support, Research community]
+  survey_story:
+    # R8 distributed arm: one catalog candidate (a Finding or a Claim) written up in the survey's field format,
+    # numbers re-checked against the full view (the corpus is attached at launch).
+    prompt: tasks/survey-story/prompt.md
+    deliverables: [story.md]
+    inputs:
+      atlas_path: {view: full}
+      candidate_path: {items: inputs/candidate.jsonl}
+    check: ranked_report
+    id_field: candidate_id
+    check_args:
+      file: story.md
+      n: 1
+      fields: [Novelty Score, Support Score, Priority Score, Title, Core Idea, Significance, Prior expectation,
+               Support, Research community]
+  followup_plan:
+    # Phase 4 planner: one bounded follow-up unit (or a skip) per seed result; the corpus is attached at launch.
+    prompt: tasks/followup-plan/prompt.md
+    deliverables: [trace.md, answer.jsonl]
+    inputs:
+      atlas_path: {view: full}
+      items_path: {items: inputs/seeds.jsonl}
+    check: jsonl_records
+    schema: schemas/followup_plan.schema.json
+    id_field: item_id
+derived:
+  holdout_training_counts:
+    kind: deg_counts         # n genes with pvals_adj < fdr in `context`, per unit of `view`, controls excluded
+    view: train
+    context: 151 TH Prkcd Grin2c Glut
+    fdr: 0.05
+    columns: [target_name, n_degs]

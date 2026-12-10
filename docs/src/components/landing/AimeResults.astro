@@ -1,0 +1,185 @@
+---
+import raw from "../../../../research-examples/weight-space-programming/data/search-directions.tsv?raw";
+
+const signed = (n: number) => (n > 0 ? "+" : "") + n.toFixed(1);
+
+const [header, ...lines] = raw.trimEnd().split("\n").map(line => line.split("\t"));
+const col = (row: string[], name: string) => row[header.indexOf(name)] ?? "";
+
+// Agents that returned their parent unchanged or recorded no score add no model of their own.
+const models = lines.map(row => ({
+  name: col(row, "direction"),
+  family: col(row, "family"),
+  edit: col(row, "edit"),
+  score: col(row, "selection_gain_pp") === "" ? null : Number(col(row, "selection_gain_pp")),
+  copy: col(row, "parent_copy") === "yes",
+  aime: col(row, "aime_avg_gain_pp") ? { avg: Number(col(row, "aime_avg_gain_pp")), pass: Number(col(row, "aime_pass_gain_pp")) } : null,
+})).filter(r => r.score !== null && !r.copy);
+
+const families = ["Task vectors", "Norms & activations", "Attention", "Steering", "Decoding & architecture"];
+
+// AIME 2024-2026 scores of the unedited Qwen3-1.7B, from the write-up's results table.
+const base = { avg: 40.7, pass: 62.2 };
+const aimeNote = (a: { avg: number; pass: number }) =>
+  `AIME pass@8 ${(base.pass + a.pass).toFixed(1)}% (${signed(a.pass)}), avg@8 ${(base.avg + a.avg).toFixed(1)}% (${signed(a.avg)})`;
+
+// Top: every model in its family's row, at its gain over the unedited model on the selection problems.
+const left = 8, right = 446, gMin = -7, gMax = 11;
+const gx = (g: number) => left + ((g - gMin) / (gMax - gMin)) * (right - left);
+let top = 14;
+const rows = families.map(family => {
+  const placed: { x: number; dy: number }[] = [];
+  const dots = models.filter(r => r.family === family).sort((a, b) => Number(b.aime !== null) - Number(a.aime !== null)).map(r => {
+    const x = gx(r.score!);
+    let dy = 0;
+    // Keep the measured x; stack overlapping dots up and down within the row.
+    for (let k = 0; placed.some(p => Math.hypot(p.x - x, p.dy - dy) < 8); k++) dy = (k % 2 ? -1 : 1) * (Math.floor(k / 2) + 1) * 8;
+    placed.push({ x, dy });
+    return { ...r, x, dy };
+  });
+  const lift = -Math.min(0, ...dots.map(d => d.dy));
+  const centre = top + 20 + lift;
+  const row = { label: `${family} (${dots.length})`, top, dots: dots.map(d => ({ ...d, y: centre + d.dy })) };
+  top = centre + Math.max(0, ...dots.map(d => d.dy)) + 22;
+  return row;
+});
+const axisY = top - 4;
+
+// Bottom: AIME pass@8 (the metric to read) and avg@8 as bars from zero, sorted by pass@8.
+const tested = models.filter(r => r.aime !== null).sort((a, b) => b.aime!.pass - a.aime!.pass);
+const bars = [
+  { key: "", name: "Qwen3-1.7B, unedited", avg: base.avg, pass: base.pass, gain: null as null | { avg: number; pass: number } },
+  ...tested.map(r => ({ key: r.name, name: r.name, avg: base.avg + r.aime!.avg, pass: base.pass + r.aime!.pass, gain: r.aime })),
+];
+const bw = (pct: number) => (pct / 100) * 360;
+const aimeTop = 22, rowH = 40;
+const aimeHeight = aimeTop + bars.length * rowH - 4;
+---
+
+<div class="search-plot">
+  <figure>
+    <h4>What the agents tried</h4>
+    <svg viewBox={`0 0 454 ${axisY + 12}`} role="img" aria-label={`${models.length} models built by agents, by edit family and selection accuracy gain over Qwen3-1.7B. The ${tested.length} highlighted were evaluated on AIME.`}>
+      <line class="zero" x1={gx(0)} x2={gx(0)} y1="4" y2={axisY - 8} />
+      {rows.map(r => <g>
+        <text x="0" y={r.top} class="row">{r.label}</text>
+        {r.dots.map(d => <g class="dot" data-key={d.aime ? d.name : undefined} data-name={d.name} data-edit={d.edit}
+          data-score={`Selection ${signed(d.score!)} pp`} data-aime={d.aime ? aimeNote(d.aime) : undefined}>
+          <circle class="hit" cx={d.x} cy={d.y} r="7" />
+          <circle class:list={["point", { tested: d.aime !== null }]} cx={d.x} cy={d.y} r={d.aime !== null ? 4.6 : 3.4} />
+        </g>)}
+      </g>)}
+      {[-5, 0, 5, 10].map(t => <text x={gx(t)} y={axisY + 8} class="tick" text-anchor="middle">{t > 0 ? "+" + t : t}</text>)}
+    </svg>
+    <figcaption>Each dot is one model an agent built, placed by its selection accuracy gain over unedited Qwen3-1.7B (pp). Hover a dot for its edit; D = W_inst − W_base is the weight change from post-training.</figcaption>
+    <div class="tip" hidden>
+      <b class="tip-name"></b>
+      <span class="tip-edit"></span>
+      <span class="tip-score"></span>
+      <span class="tip-aime"></span>
+    </div>
+  </figure>
+  <figure>
+    <h4>Evaluation on AIME 2024 to 2026</h4>
+    <svg viewBox={`0 0 454 ${aimeHeight}`} role="img" aria-label={`AIME 2024 to 2026: all ${tested.length} tested models beat unedited Qwen3-1.7B, pass@8 from ${base.pass}% to as much as ${bars[1].pass.toFixed(1)}%.`}>
+      <g transform="translate(0 9)" class="legend">
+        <rect x="0" y="-8" width="14" height="8" class="pass" /><text x="19" y="0">pass@8</text>
+        <rect x="72" y="-8" width="14" height="8" class="avg" /><text x="91" y="0">avg@8</text>
+      </g>
+      {bars.map((b, i) => {
+        const y = aimeTop + i * rowH;
+        return <g class:list={["bar", { original: !b.gain }]} data-key={b.key || undefined}>
+          <rect class="hit" x="0" y={y} width="454" height={rowH - 4} />
+          <text x="0" y={y + 11} class="name">{b.name}</text>
+          <rect class="pass" x="0" y={y + 16} width={bw(b.pass)} height="8" />
+          <rect class="avg" x="0" y={y + 26} width={bw(b.avg)} height="8" />
+          <text x={bw(b.pass) + 5} y={y + 24} class="value strong">{b.pass.toFixed(1)}%{b.gain && <tspan class="gain"> {signed(b.gain.pass)}</tspan>}</text>
+          <text x={bw(b.avg) + 5} y={y + 34} class="value">{b.avg.toFixed(1)}%{b.gain && <tspan class="gain"> {signed(b.gain.avg)}</tspan>}</text>
+        </g>;
+      })}
+    </svg>
+    <figcaption>The five models with the best selection scores, on 90 AIME problems no agent saw, 8 samples each. Pointing at a model lights its dot.</figcaption>
+  </figure>
+</div>
+
+<script>
+  // The two figures share one root, so a model can be lit in both and the annotation sits in the first.
+  document.querySelectorAll<HTMLElement>(".search-plot").forEach(root => {
+    const tip = root.querySelector<HTMLElement>(".tip")!;
+    const field = (name: string) => tip.querySelector<HTMLElement>(`.tip-${name}`)!;
+    const linked = root.querySelectorAll<SVGGElement>("[data-key]");
+
+    // A tested model is drawn twice, as a dot and as a pair of bars; pointing at either lights both.
+    function link(key: string | undefined) {
+      root.classList.toggle("linking", !!key);
+      linked.forEach(el => el.classList.toggle("linked", !!key && el.dataset.key === key));
+    }
+    function show(dot: SVGGElement) {
+      for (const name of ["name", "edit", "score", "aime"]) {
+        const value = dot.dataset[name] ?? "";
+        field(name).textContent = value;
+        field(name).hidden = value === "";
+      }
+      root.querySelectorAll(".dot.on").forEach(d => d.classList.remove("on"));
+      dot.classList.add("on");
+      tip.hidden = false;
+      const box = tip.parentElement!.getBoundingClientRect(), at = dot.querySelector(".point")!.getBoundingClientRect();
+      const x = Math.min(Math.max(at.left + at.width / 2 - box.left - tip.offsetWidth / 2, 0), box.width - tip.offsetWidth);
+      const above = at.top - box.top - tip.offsetHeight - 8;
+      tip.style.left = `${x}px`;
+      tip.style.top = `${above >= 0 ? above : at.bottom - box.top + 8}px`;
+    }
+    function clear() {
+      tip.hidden = true;
+      root.querySelectorAll(".dot.on").forEach(d => d.classList.remove("on"));
+      link(undefined);
+    }
+    root.querySelectorAll<SVGGElement>(".dot").forEach(dot => {
+      const on = () => { show(dot); link(dot.dataset.key); };
+      dot.addEventListener("pointerenter", on);
+      dot.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") clear(); });
+      // A tap on touch screens shows the annotation; a tap elsewhere in the chart clears it.
+      dot.addEventListener("click", e => { e.stopPropagation(); on(); });
+    });
+    root.querySelectorAll<SVGGElement>(".bar[data-key]").forEach(bar => {
+      // The bars already carry their numbers, so pointing at them only lights the matching dot.
+      const on = () => link(bar.dataset.key);
+      bar.addEventListener("pointerenter", on);
+      bar.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") clear(); });
+      bar.addEventListener("click", e => { e.stopPropagation(); on(); });
+    });
+    root.addEventListener("click", clear);
+  });
+</script>
+
+<style>
+  .search-plot { display: contents; }
+  .row, .legend text { font: 12px var(--font-text); fill: var(--muted); }
+  .tick { font: 11px var(--font-mono); fill: var(--muted); }
+  .zero { stroke: var(--line); stroke-width: 1.5; }
+  .dot, .bar[data-key] { cursor: pointer; }
+  .hit { fill: transparent; }
+  .point { fill: var(--muted); opacity: 0.55; transition: opacity 0.15s; }
+  .point.tested { fill: var(--accent); opacity: 1; stroke: var(--card); stroke-width: 1; }
+  .on .point { opacity: 1; stroke: var(--ink); stroke-width: 1.5; }
+  .name { font: 600 12px var(--font-text); fill: var(--ink); }
+  .pass { fill: var(--accent); }
+  .avg { fill: var(--accent); opacity: 0.35; }
+  .original .pass, .original .avg { fill: var(--muted); }
+  .value { font: 10.5px var(--font-mono); fill: var(--muted); }
+  .value.strong { font-weight: 600; fill: var(--ink); }
+  .gain { font-weight: 400; fill: var(--muted); }
+  .bar { transition: opacity 0.15s; }
+  .linking .bar[data-key]:not(.linked), .linking .dot[data-key]:not(.linked) .point { opacity: 0.25; }
+  .linked .point { stroke: var(--ink); stroke-width: 2; }
+  .tip {
+    position: absolute; z-index: 1; max-width: min(280px, 100%); padding: 6px 8px; pointer-events: none;
+    display: flex; flex-direction: column; gap: 2px;
+    font: 11.5px/1.4 var(--font-text); color: var(--muted);
+    background: var(--card); border: 1px solid var(--line); border-radius: 4px;
+  }
+  .tip[hidden] { display: none; }
+  .tip b { font-weight: 600; color: var(--ink); }
+  .tip-edit { color: var(--ink); }
+  .tip-score, .tip-aime { font: 10.5px/1.4 var(--font-mono); }
+</style>

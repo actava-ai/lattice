@@ -1,0 +1,203 @@
+package lattice
+
+import (
+	"os"
+	"os/exec"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/actava-ai/lattice/internal/mail"
+	"github.com/actava-ai/lattice/internal/proc"
+	"github.com/actava-ai/lattice/internal/status"
+	"github.com/actava-ai/lattice/internal/sysx"
+	"github.com/actava-ai/lattice/internal/testenv"
+)
+
+// leaker starts a helper that leaves the pane's process tree at once (the
+// subshell exits, so sleep is reparented away) and ignores the pane's hangup, like a CLI daemon that
+// outlives a close, then waits like an idle agent.
+const leaker = `
+[leak]
+command = "sh"
+args = ["-c", "((trap '' HUP TERM; exec sleep 300) & echo orphan=$!; (trap '' HUP TERM; exec setsid sleep 301) & echo daemon=$!; (trap '' HUP TERM; env -u LATTICE_OWNER sleep 302 & echo user=$!; exec sleep 303) & echo parent=$!); echo '\u2714 Done'; cat", "sh"]
+launch_id = ["started-{id}"]
+resume = ["resumed-{id}"]
+patterns = "fake"
+
+[spin]
+command = "sh"
+args = ["-c", "echo '\u2714 Done'; while :; do :; done", "sh"]
+launch_id = ["started-{id}"]
+resume = ["resumed-{id}"]
+patterns = "fake"
+`
+
+// guardNow sets the guard's timings for a test and restores them after.
+func guardNow(t *testing.T, cpuFor time.Duration) {
+	t.Helper()
+	oe, og, oc := procEvery, orphanGrace, agentCPUFor
+	procEvery, orphanGrace, agentCPUFor = 0, 0, cpuFor
+	t.Cleanup(func() { procEvery, orphanGrace, agentCPUFor = oe, og, oc })
+}
+
+func guardLattice(t *testing.T, cfg string) *Lattice {
+	t.Helper()
+	f, _ := parkLattice(t, cfg)
+	b, _ := os.ReadFile(f.Home + "/tools.toml")
+	os.WriteFile(f.Home+"/tools.toml", append(b, leaker...), 0o644)
+	nf, err := New(f.T, f.Home, "/nonexistent")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return nf
+}
+
+func pidOf(t *testing.T, f *Lattice, name, key string) int {
+	t.Helper()
+	pane := waitPane(t, f, name)
+	re := regexp.MustCompile(key + `=(\d+)`)
+	for range 50 {
+		out, _ := f.T.Capture(pane, 20)
+		if m := re.FindStringSubmatch(out); m != nil {
+			pid, _ := strconv.Atoi(m[1])
+			t.Cleanup(func() { syscall.Kill(pid, syscall.SIGKILL) })
+			return pid
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	t.Fatal(key + " pid never shown")
+	return 0
+}
+
+func waitGone(pid int) bool {
+	for i := 0; i < 50 && proc.Running(pid); i++ {
+		time.Sleep(50 * time.Millisecond)
+	}
+	return !proc.Running(pid)
+}
+
+func TestGuardReapsProcessesThatOutliveTheirAgent(t *testing.T) {
+	treeGrace = 100 * time.Millisecond
+	t.Cleanup(func() { treeGrace = 2 * time.Second })
+	guardNow(t, time.Hour)
+	f := guardLattice(t, "")
+	if _, err := f.Spawn("o1", "leak", f.Home, ""); err != nil {
+		t.Fatal(err)
+	}
+	pid := pidOf(t, f, "o1", "orphan")
+	daemon, user, parent := pidOf(t, f, "o1", "daemon"), pidOf(t, f, "o1", "user"), pidOf(t, f, "o1", "parent")
+	// Same tag but another lattice home: not this lattice's to touch.
+	other := exec.Command("sleep", "300")
+	other.Env = append(os.Environ(), sysx.OwnerEnv+"="+OwnerTag(t.TempDir(), "o1"))
+	if err := other.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { other.Process.Kill(); other.Wait() })
+
+	f.guardProcs(f.Store.Load().Sorted(), time.Now())
+	if !proc.Running(pid) {
+		t.Fatal("a live agent's out-of-tree helper was reaped")
+	}
+	if err := f.Close("o1"); err != nil {
+		t.Fatal(err)
+	}
+	if !proc.Running(pid) {
+		t.Fatal("the helper died with its pane; the test no longer leaves a leftover")
+	}
+	f.guardProcs(f.Store.Load().Sorted(), time.Now())
+	if !waitGone(pid) || !waitGone(parent) {
+		t.Fatalf("leftover processes %d, %d of a closed agent were not reaped", pid, parent)
+	}
+	if !proc.Running(daemon) {
+		t.Error("a small daemon the agent started (a browser, an ssh master) was killed")
+	}
+	if !proc.Running(user) {
+		t.Error("an untagged child of a leftover was killed")
+	}
+	if !proc.Running(other.Process.Pid) {
+		t.Error("a process tagged for another lattice home was killed")
+	}
+	msgs, _ := f.Mail().Inbox(mail.Admiral, true, 10)
+	if len(msgs) == 0 || !strings.Contains(msgs[len(msgs)-1].Text, "leftover process") {
+		t.Errorf("admiral not told about the reap: %+v", msgs)
+	}
+}
+
+func TestGuardParksAgentOverMemoryCapEvenWhenWorking(t *testing.T) {
+	guardNow(t, time.Hour)
+	f := guardLattice(t, "[memory]\nagent_max = \"1KB\"\nagent_max_cpu = \"off\"\n")
+	if _, err := f.Spawn("m1", "res", f.Home, ""); err != nil {
+		t.Fatal(err)
+	}
+	waitPane(t, f, "m1")
+	setState(t, f, "m1", "working", time.Now())
+	f.guardProcs(f.Store.Load().Sorted(), time.Now())
+	a := f.Store.Load().Agents["m1"]
+	if a.Status != string(status.Parked) || f.paneOf("m1") != "" {
+		t.Fatalf("over agent_max: status %s, pane %q; want parked and no pane", a.Status, f.paneOf("m1"))
+	}
+	if !strings.Contains(a.LastLine, "agent_max") || a.SessionID == "" {
+		t.Errorf("parked line %q, session %q: want the reason and the session kept", a.LastLine, a.SessionID)
+	}
+}
+
+func TestGuardParksIdleAgentBurningCPU(t *testing.T) {
+	guardNow(t, 300*time.Millisecond)
+	// Under a full `go test -race ./...` on a 4-core CI runner each spinner
+	// got 0.10-0.25 of a core, so the cap sits well under that, and every
+	// pass that ends a window measures a fresh one until the guard fires.
+	f := guardLattice(t, "[memory]\nagent_max = \"off\"\nagent_max_cpu = \"0.05\"\n")
+	for _, n := range []string{"hot", "busy"} {
+		if _, err := f.Spawn(n, "spin", f.Home, ""); err != nil {
+			t.Fatal(err)
+		}
+		waitPane(t, f, n)
+	}
+	since := time.Now().Add(-time.Minute)
+	setState(t, f, "hot", "idle", since)
+	setState(t, f, "busy", "working", since)
+	testenv.Eventually(t, 15*time.Second, "the idle agent burning a core to be parked", func() bool {
+		f.guardProcs(f.Store.Load().Sorted(), time.Now())
+		return f.Store.Load().Agents["hot"].Status == string(status.Parked)
+	})
+	if st := f.Store.Load().Agents["busy"].Status; st == string(status.Parked) {
+		t.Error("a working agent was parked for its CPU")
+	}
+}
+
+func TestReapPlanSparesDesktopApps(t *testing.T) {
+	old := isGUI
+	isGUI = func(pid int) bool { return pid == 21 || pid == 24 }
+	t.Cleanup(func() { isGUI = old })
+	const tag = "a@/h"
+	info := func(pid, ppid int, comm string) proc.Info {
+		return proc.Info{Proc: proc.Proc{PID: pid, Start: 1}, PPID: ppid, Comm: comm, Owner: tag}
+	}
+	// A leftover shell that ran `soffice deck.pptx &` and a build, with
+	// LibreOffice's helper under it (no display library of its own), and
+	// a viewer xdg-open reparented away with its helper.
+	ps := []proc.Info{info(20, 1, "bash"), info(21, 20, "oosplash"), info(22, 21, "soffice.bin"), info(23, 20, "sleep"),
+		info(24, 1, "eog"), info(25, 24, "glycin-loader")}
+	var orph []Orphan
+	for _, p := range ps {
+		orph = append(orph, Orphan{Agent: "a", PID: p.PID, Comm: p.Comm, proc: p, GUI: isGUI(p.PID)})
+	}
+	kill, by := reapPlan(orph, ps, 0)
+	var got []int
+	for _, p := range kill {
+		got = append(got, p.PID)
+	}
+	slices.Sort(got)
+	got = slices.Compact(got)
+	if want := []int{20, 23}; !slices.Equal(got, want) {
+		t.Errorf("killed %v, want %v: a desktop app or its children were reaped", got, want)
+	}
+	if len(by["a"]) != 2 {
+		t.Errorf("reported %+v, want the shell and the build only", by["a"])
+	}
+}

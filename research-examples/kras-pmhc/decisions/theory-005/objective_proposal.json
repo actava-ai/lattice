@@ -1,0 +1,54 @@
+{
+ "proposal_id": "P005",
+ "finding_type": "mechanism_only",
+ "summary": "Whole-complex multistate negative-design margin: a G12D-favouring scalar equal to G_off minus the seed-averaged G12D complex score, where G_off is a Boltzmann softmin over WT and empty-groove off-states, reported with separate engagement (vs groove) and mutation-specificity (vs WT) sub-terms. Computational observable only; uncalibrated T; no labels.",
+ "why_it_matters": "It is the one design-side multistate formulation that the corpus supports in general and that has not been applied to a cofolded G12D complex. It tests whether an explicit off-state ensemble carries information beyond sequence length and cofolder interface confidence.",
+ "cell_types": [
+  "pmhc_complex"
+ ],
+ "genes": [
+  "KRAS"
+ ],
+ "comparators": "sequence length (partial Spearman, length-matched bins); cofolder interface confidence on D complex; interface contact count; excluded masked per-residue construction (overlap declared, not compared)",
+ "direction": "G12D-selective if \u0394_MS > 0 and M > 0 beyond seed noise, with E and M reported separately",
+ "confidence": "low",
+ "evidence_ids": [
+  "C120",
+  "C133",
+  "C113",
+  "C114",
+  "C115",
+  "C122",
+  "C126"
+ ],
+ "ref_ids": [
+  "R094",
+  "R050",
+  "R043",
+  "R034",
+  "R088",
+  "R036"
+ ],
+ "literature_claim": "Negative design across target and off-states is supported in computational and experimental PPI design (C113\u2013C115, C120, C133) and failure modes without off-state terms are documented for TCRs and class II (C122, C126).",
+ "lit_direction": "ambiguous",
+ "lit_context": [
+  "cell_type",
+  "modality",
+  "indirect"
+ ],
+ "lit_novelty": "refinement",
+ "main_caveats": "Computational observable of an unspecified-to-date scorer at a named cofolder setting, not a physical free energy or \u0394\u0394G. T is uncalibrated. The empty-groove arm is out-of-distribution for cofolders. M overlaps content with the excluded masked per-residue construction and must be judged for independence. No labelled G12D/WT selectivity panel exists, so none of the thresholds can be calibrated and selectivity cannot be established in this campaign. Literature is non-pMHC for designed binders: TCR and antibody data do not transfer directly to 50\u201380 residue single-chain miniproteins. Applicability to cofolded complexes of the design-side energy functions (comets, FASTER) is not established.",
+ "mechanism": "Negative design over states favours the target state over an ensemble of off-states. Written as a Boltzmann softmin over WT and empty-groove complexes, with the G12D complex as target, the scalar is a whole-complex difference of computational scores. Its information content beyond length and interface confidence is not established.",
+ "math_definition": "For binder b, states D (G12D), W (WT), G (groove), seeds k=1..K: gbar_s(b) = (1/K) sum_k g_s(b,k) with g_s a named scorer's complex energy at a named setting. G_off(b) = -T ln[exp(-gbar_W/T) + exp(-gbar_G/T)]. Delta_MS(b) = G_off(b) - gbar_D(b). Sub-terms: E(b) = gbar_G - gbar_D (engagement vs groove); M(b) = gbar_W - gbar_D (mutation specificity vs WT). T uncalibrated (default candidate RT at 298 K \u2248 0.593 kcal/mol, unvalidated). Reliability: ICC across seeds of Delta_MS. Residual test: Delta_MS regressed on [length, contact count, cofolder interface confidence on D] and ICC of residual.",
+ "required_inputs": "Designed single-chain binder sequences (pilot N = 40); HLA-A*11:01 with \u03b22m sequence; G12D decamer VVVGADGVGK; WT decamer VVVGAGGVGK; peptide-less groove; a cofolder name and version with fixed setting; a named scorer that outputs g_s (not yet specified); K seeds (planning value 5); composition-shuffled decoy set (N1, 20 binders); remote-mutant peptide (N4); pose RMSD tool (N5). Missing: the scorer and its per-complex wall time and cost.",
+ "implementation": "1) For each binder predict D, W and G complexes with K seeds at a fixed cofolder setting. 2) Extract g_s(b,k) from the named scorer; average over seeds within state. 3) Compute E, M, G_off and Delta_MS; record per-seed SD. 4) Compute baselines on the same binders and seeds. 5) Run N1\u2013N5 controls. 6) Apply falsifying tests (a)\u2013(d) only after controls pass.",
+ "expected_cost": "Predictions (Boltz-2, H100 measured): pilot 40 binders \u00d7 3 states \u00d7 5 seeds = 600; decoys 20 \u00d7 3 \u00d7 5 = 300; seed-only null 1 \u00d7 3 \u00d7 5 = 15; remote and identical-peptide controls 1 \u00d7 2 \u00d7 5 = 10; total 925. Mean $0.05505: 925 \u00d7 0.05505 = $50.92 (mean used for budget). Median $0.03610 reported for typical case: 925 \u00d7 0.03610 = $33.39. Pilot alone at mean: 600 \u00d7 0.05505 = $33.03. Cheapest decisive control (N2): 15 \u00d7 0.05505 = $0.83 mean ($0.54 median). Wall time serial at mean: 925 \u00d7 43.5 s \u2248 40,238 s \u2248 11.2 h (pilot alone 7.25 h). Energy rescoring per complex: unknown (no campaign figure for the chosen scorer). Baselines reuse predictions: $0. Assumptions: no failed predictions, no retries, K = 5 is a planning choice, costs are the campaign's measured Boltz-2 H100 values.",
+ "applicable_classes": "Carries over to 50\u201380 residue single-chain designed binders: the ensemble-over-off-states framing is a general design objective, supported in PPIs (CaM, DNase-Im, comets, FASTER; C113\u2013C115, C120, C133). Does not carry over: TCR and antibody numbers (C121\u2013C124, C130\u2013C131), which rest on CDR-loop docking and natural scaffolds; PDZ and CaM energy-model results (C116, C129), which rest on rotamer-based fixed-backbone energies. A designed binder's footprint differs from a TCR's. MHC-dominant binding (TH005-M2 risk) can move \u1e21_D and \u1e21_W together and shrink M for reasons unrelated to the peptide.",
+ "positive_controls": "Pipeline check only: a CaM or DNase-Im design system where the published selectivity direction is known (C113, C115), if the chosen scorer can reproduce the direction. Not evidence of G12D selectivity. A binder whose interface contacts only position 6 should give M < 0; this is a sanity check on the decomposition, not a selectivity test.",
+ "negative_controls": "N1 (label-free): composition-preserving shuffled decoys; artifact if decoys reproduce the designed-binder Delta_MS distribution. N2 (label-free, cheapest decisive, 15 predictions): seed-only null on one binder; artifact if seed range of Delta_MS exceeds |E| or |M|. N3 (label-free): identical-peptide control with the WT decamer in both D and W slots; artifact if M is nonzero beyond seed noise. N4 (label-free): remote mutation at position 2 instead of 6; artifact if M moves as much as for position 6. N5 (label-free): binder-interface RMSD across D, W and G predictions; artifact if pose differs more than energy.",
+ "confounders": "Overlap with the excluded masked per-residue construction (whole-complex M is driven by position 6 plus cofold noise). Empty-groove arm out-of-distribution for cofolders. Scorer and T jointly set the softmin; sign of Delta_MS can flip with the scale. Pose change between states (N5). Seed variance (N2). Binder length and contact count may set \u1e21_D, \u1e21_W and \u1e21_G together. No mask is used, so no mask asymmetry arises here; any future per-residue sub-term must be checked for the Asp-vs-Gly asymmetry on both arms.",
+ "falsifying_result": "Killed if, on the pilot panel (N = 40, K = 5): (a) seed SD of Delta_MS \u2265 across-binder SD of Delta_MS (ICC < 0.5); (b) the residual of Delta_MS after regressing on [length, contact count, cofolder interface confidence on D] has ICC < 0.5 across seeds; (c) Spearman of M with (gbar_G \u2212 gbar_D) > 0.7, so the empty-groove arm sets the sign; or (d) any of N2\u2013N4 moves M as much as the position-6 mutation. All thresholds are uncalibrated (0.5 and 0.7 are conventional cut-offs, not data-derived).",
+ "baseline_comparison": "Sequence length: report partial Spearman of Delta_MS with binder length after length-matched binning; the length-only predictor is a monotone function and must be beaten. If the panel has a single length, use length-matched bins and state the degeneracy. Cofolder interface-confidence baseline: regress Delta_MS on interface confidence of the D complex (and W complex) and require a seed-stable residual (falsifying result b). Contact count also compared. The excluded masked construction is not a baseline here; independence is for the falsifier.",
+ "objective_scope": "both",
+ "independence_from_tombstoned": "unassessed"
+}

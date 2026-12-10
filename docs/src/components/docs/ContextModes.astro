@@ -1,0 +1,65 @@
+---
+// What units see of each other, one panel per context mode. Three units in
+// each: a card is a unit, a filled card has finished, a line is what flows.
+import Figure from "./Figure.astro";
+const panels = [
+  { title: "Independent", key: "default", note: "its own goal and inputs" },
+  { title: "Headlines", key: 'peers = "headlines"', note: "others' finding headlines" },
+  { title: "Finished", key: 'peers = "finished"', note: "results of finished units" },
+  { title: "Read", key: 'peers = "read"', note: "peers' folders as they work" },
+];
+const pw = 172, gap = 12;
+const units = (x: number) => [
+  { x: x + 18, y: 64 },
+  { x: x + 102, y: 64 },
+  { x: x + 60, y: 134 },
+];
+---
+
+<Figure caption="Independent is the default: the unit that combines them compares independent answers, not an early consensus.">
+  <svg class="lf-svg" viewBox="0 0 736 236" role="img" aria-label="Four context modes: independent units share nothing; with headlines a unit sees other units' finding headlines; with finished a unit reads the results of units that have finished; with read units share their folders while they work">
+    <defs>
+      <marker id="cm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1 9 5 1 9" class="lf-arrowhead accent" /></marker>
+    </defs>
+    {panels.map((p, i) => {
+      const x = i * (pw + gap);
+      const [a, b, c] = units(x);
+      return (
+        <g>
+          <g class="lf-box quiet"><rect x={x} y="0" width={pw} height="236" rx="10" /></g>
+          <text class="lf-title" x={x + 14} y="24">{p.title}</text>
+          <text class="lf-mono small" x={x + 14} y="42">{p.key}</text>
+          {i === 1 && (
+            <g class="lf-line accent dotted">
+              <path d={`M${a.x + 52} ${a.y + 18}H${b.x}`} />
+              <path d={`M${a.x + 26} ${a.y + 36}L${c.x + 14} ${c.y}`} />
+              <path d={`M${b.x + 26} ${b.y + 36}L${c.x + 38} ${c.y}`} />
+            </g>
+          )}
+          {i === 2 && (
+            <g class="lf-line accent" marker-end="url(#cm-arrow)">
+              <path d={`M${a.x + 26} ${a.y + 36}L${c.x + 16} ${c.y - 2}`} />
+              <path d={`M${b.x + 26} ${b.y + 36}L${c.x + 36} ${c.y - 2}`} />
+            </g>
+          )}
+          {i === 3 && (
+            <g>
+              <g class="lf-box lattice"><rect x={x + 62} y="108" width="48" height="18" rx="4" /></g>
+              <text class="lf-sub" x={x + 86} y="121" text-anchor="middle">folder</text>
+              <g class="lf-line accent">
+                <path d={`M${a.x + 26} ${a.y + 36}L${x + 76} 108`} />
+                <path d={`M${b.x + 26} ${b.y + 36}L${x + 96} 108`} />
+                <path d={`M${x + 86} 126V${c.y}`} />
+              </g>
+            </g>
+          )}
+          {[a, b, c].map((u, k) => (
+            <rect class={i === 2 && k < 2 ? "lf-unit done" : "lf-unit"} x={u.x} y={u.y} width="52" height="36" rx="6" />
+          ))}
+          <text class="lf-sub" x={x + 14} y="200">A unit sees</text>
+          <text class="lf-sub strong" x={x + 14} y="218">{p.note}</text>
+        </g>
+      );
+    })}
+  </svg>
+</Figure>

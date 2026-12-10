@@ -1,0 +1,1716 @@
+{
+ "ledger": [
+  {
+   "id": "disc-001",
+   "role": "Discovery",
+   "question": "propose f_boltz2_ipsae",
+   "outcome": "admitted: stratified AUC 0.653 on 1872 rows / 554 families",
+   "candidate": "f_boltz2_ipsae",
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.6531,
+   "pooled_auc": 0.5313,
+   "direction": "higher",
+   "mechanism": "a co-folding model's pairwise interface confidence should track a real interface"
+  },
+  {
+   "id": "disc-002",
+   "role": "Discovery",
+   "question": "propose f_boltz2_iptm",
+   "outcome": "admitted: stratified AUC 0.626 on 1872 rows / 554 families",
+   "candidate": "f_boltz2_iptm",
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.6256,
+   "pooled_auc": 0.5435,
+   "direction": "higher",
+   "mechanism": "global interface confidence, the classic proxy"
+  },
+  {
+   "id": "disc-003",
+   "role": "Discovery",
+   "question": "propose f_boltz2_pdockq2",
+   "outcome": "admitted: stratified AUC 0.511 on 1872 rows / 554 families",
+   "candidate": "f_boltz2_pdockq2",
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.5107,
+   "pooled_auc": 0.4112,
+   "direction": "higher",
+   "mechanism": "a docking-quality predictor calibrated on real complexes"
+  },
+  {
+   "id": "disc-004",
+   "role": "Discovery",
+   "question": "propose f_boltz2_complex_plddt",
+   "outcome": "admitted: stratified AUC 0.581 on 1872 rows / 554 families",
+   "candidate": "f_boltz2_complex_plddt",
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.581,
+   "pooled_auc": 0.5407,
+   "direction": "higher",
+   "mechanism": "a complex the model is confident about is more likely to exist"
+  },
+  {
+   "id": "disc-005",
+   "role": "Discovery",
+   "question": "propose f_esmfold_plddt",
+   "outcome": "admitted: stratified AUC 0.562 on 2896 rows / 1079 families",
+   "candidate": "f_esmfold_plddt",
+   "n": 2896,
+   "families": 1079,
+   "targets": 35,
+   "coverage": 0.8707,
+   "stratified_auc": 0.5615,
+   "pooled_auc": 0.7207,
+   "direction": "higher",
+   "mechanism": "a design that does not fold cannot bind; monomer confidence gates everything downstream"
+  },
+  {
+   "id": "disc-006",
+   "role": "Discovery",
+   "question": "propose f_proteinmpnn_score",
+   "outcome": "admitted: stratified AUC 0.522 on 2896 rows / 1079 families",
+   "candidate": "f_proteinmpnn_score",
+   "n": 2896,
+   "families": 1079,
+   "targets": 35,
+   "coverage": 0.8707,
+   "stratified_auc": 0.5225,
+   "pooled_auc": 0.616,
+   "direction": "lower",
+   "mechanism": "a sequence the inverse-folding model finds unlikely for its own backbone is less likely to fold"
+  },
+  {
+   "id": "disc-007",
+   "role": "Discovery",
+   "question": "propose f_proteinmpnn_seq_recovery",
+   "outcome": "admitted: stratified AUC 0.500 on 2896 rows / 1079 families",
+   "candidate": "f_proteinmpnn_seq_recovery",
+   "n": 2896,
+   "families": 1079,
+   "targets": 35,
+   "coverage": 0.8707,
+   "stratified_auc": 0.5004,
+   "pooled_auc": 0.594,
+   "direction": "higher",
+   "mechanism": "agreement between the design and what an inverse-folding model would choose"
+  },
+  {
+   "id": "disc-008",
+   "role": "Discovery",
+   "question": "propose f_isoelectric_point",
+   "outcome": "admitted: stratified AUC 0.518 on 3286 rows / 1148 families",
+   "candidate": "f_isoelectric_point",
+   "n": 3286,
+   "families": 1148,
+   "targets": 40,
+   "coverage": 0.988,
+   "stratified_auc": 0.5185,
+   "pooled_auc": 0.4296,
+   "direction": "two-sided",
+   "mechanism": "charge affects expression and non-specific binding in both directions"
+  },
+  {
+   "id": "disc-009",
+   "role": "Discovery",
+   "question": "propose f_molecular_weight",
+   "outcome": "admitted: stratified AUC 0.585 on 3286 rows / 1148 families",
+   "candidate": "f_molecular_weight",
+   "n": 3286,
+   "families": 1148,
+   "targets": 40,
+   "coverage": 0.988,
+   "stratified_auc": 0.5848,
+   "pooled_auc": 0.4987,
+   "direction": "two-sided",
+   "mechanism": "size trades interface area against expression"
+  },
+  {
+   "id": "disc-010",
+   "role": "Discovery",
+   "question": "propose s_length",
+   "outcome": "admitted: stratified AUC 0.583 on 3326 rows / 1169 families",
+   "candidate": "s_length",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5831,
+   "pooled_auc": 0.5097,
+   "direction": "two-sided",
+   "mechanism": "longer chains buy interface and cost expression"
+  },
+  {
+   "id": "disc-011",
+   "role": "Discovery",
+   "question": "propose s_gravy",
+   "outcome": "admitted: stratified AUC 0.542 on 3326 rows / 1169 families",
+   "candidate": "s_gravy",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5421,
+   "pooled_auc": 0.6253,
+   "direction": "two-sided",
+   "mechanism": "hydrophobicity drives binding and aggregation at once"
+  },
+  {
+   "id": "disc-012",
+   "role": "Discovery",
+   "question": "propose s_net_charge",
+   "outcome": "admitted: stratified AUC 0.490 on 3326 rows / 1169 families",
+   "candidate": "s_net_charge",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.4898,
+   "pooled_auc": 0.4306,
+   "direction": "two-sided",
+   "mechanism": "net charge drives non-specific interaction with charged targets"
+  },
+  {
+   "id": "disc-013",
+   "role": "Discovery",
+   "question": "propose s_charge_density",
+   "outcome": "admitted: stratified AUC 0.508 on 3326 rows / 1169 families",
+   "candidate": "s_charge_density",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5085,
+   "pooled_auc": 0.4383,
+   "direction": "two-sided",
+   "mechanism": "charge per residue, size-normalised"
+  },
+  {
+   "id": "disc-014",
+   "role": "Discovery",
+   "question": "propose s_frac_hydrophobic",
+   "outcome": "admitted: stratified AUC 0.520 on 3326 rows / 1169 families",
+   "candidate": "s_frac_hydrophobic",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5203,
+   "pooled_auc": 0.6164,
+   "direction": "higher",
+   "mechanism": "buried hydrophobic surface is what most interfaces are made of"
+  },
+  {
+   "id": "disc-015",
+   "role": "Discovery",
+   "question": "propose s_frac_charged",
+   "outcome": "admitted: stratified AUC 0.498 on 3326 rows / 1169 families",
+   "candidate": "s_frac_charged",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.4977,
+   "pooled_auc": 0.5328,
+   "direction": "two-sided",
+   "mechanism": "charged surface resists aggregation and can block an interface"
+  },
+  {
+   "id": "disc-016",
+   "role": "Discovery",
+   "question": "propose s_frac_aromatic",
+   "outcome": "admitted: stratified AUC 0.477 on 3326 rows / 1169 families",
+   "candidate": "s_frac_aromatic",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.4766,
+   "pooled_auc": 0.3668,
+   "direction": "higher",
+   "mechanism": "aromatics are over-represented in binding hot spots"
+  },
+  {
+   "id": "disc-017",
+   "role": "Discovery",
+   "question": "propose s_frac_glycine",
+   "outcome": "admitted: stratified AUC 0.534 on 3326 rows / 1169 families",
+   "candidate": "s_frac_glycine",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5343,
+   "pooled_auc": 0.5642,
+   "direction": "lower",
+   "mechanism": "glycine costs backbone rigidity and pays entropy on binding"
+  },
+  {
+   "id": "disc-018",
+   "role": "Discovery",
+   "question": "propose s_frac_proline",
+   "outcome": "admitted: stratified AUC 0.509 on 3326 rows / 1169 families",
+   "candidate": "s_frac_proline",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5093,
+   "pooled_auc": 0.5642,
+   "direction": "lower",
+   "mechanism": "proline breaks helices and disrupts designed secondary structure"
+  },
+  {
+   "id": "disc-019",
+   "role": "Discovery",
+   "question": "propose s_frac_cysteine",
+   "outcome": "admitted: stratified AUC 0.486 on 3326 rows / 1169 families",
+   "candidate": "s_frac_cysteine",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.486,
+   "pooled_auc": 0.473,
+   "direction": "two-sided",
+   "mechanism": "free cysteines mis-pair and cost expression"
+  },
+  {
+   "id": "disc-020",
+   "role": "Discovery",
+   "question": "propose s_frac_alanine",
+   "outcome": "admitted: stratified AUC 0.483 on 3326 rows / 1169 families",
+   "candidate": "s_frac_alanine",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.4825,
+   "pooled_auc": 0.3854,
+   "direction": "lower",
+   "mechanism": "alanine-rich designs are low-complexity and often non-expressing"
+  },
+  {
+   "id": "disc-021",
+   "role": "Discovery",
+   "question": "propose s_helix_propensity",
+   "outcome": "admitted: stratified AUC 0.505 on 3326 rows / 1169 families",
+   "candidate": "s_helix_propensity",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5052,
+   "pooled_auc": 0.6104,
+   "direction": "two-sided",
+   "mechanism": "helical bundles are the dominant designed fold"
+  },
+  {
+   "id": "disc-022",
+   "role": "Discovery",
+   "question": "propose s_max_run",
+   "outcome": "admitted: stratified AUC 0.418 on 3326 rows / 1169 families",
+   "candidate": "s_max_run",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.4181,
+   "pooled_auc": 0.5457,
+   "direction": "lower",
+   "mechanism": "homopolymer runs mark low-complexity, poorly behaved sequence"
+  },
+  {
+   "id": "disc-023",
+   "role": "Discovery",
+   "question": "propose s_entropy",
+   "outcome": "admitted: stratified AUC 0.469 on 3326 rows / 1169 families",
+   "candidate": "s_entropy",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.4694,
+   "pooled_auc": 0.4207,
+   "direction": "higher",
+   "mechanism": "compositional diversity is a proxy for a designable sequence"
+  },
+  {
+   "id": "disc-024",
+   "role": "Discovery",
+   "question": "propose c_ipsae_x_complex_plddt",
+   "outcome": "admitted: stratified AUC 0.652 on 1872 rows / 554 families",
+   "candidate": "c_ipsae_x_complex_plddt",
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.6521,
+   "pooled_auc": 0.4388,
+   "direction": "higher",
+   "mechanism": "a confident interface on a confidently folded complex"
+  },
+  {
+   "id": "disc-025",
+   "role": "Discovery",
+   "question": "propose c_ipsae_minus_iptm",
+   "outcome": "admitted: stratified AUC 0.635 on 1872 rows / 554 families",
+   "candidate": "c_ipsae_minus_iptm",
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.6354,
+   "pooled_auc": 0.5387,
+   "direction": "higher",
+   "mechanism": "what the pair-wise interface score adds over the global one"
+  },
+  {
+   "id": "disc-026",
+   "role": "Discovery",
+   "question": "propose c_esmfold_x_ipsae",
+   "outcome": "admitted: stratified AUC 0.645 on 1475 rows / 476 families",
+   "candidate": "c_esmfold_x_ipsae",
+   "n": 1475,
+   "families": 476,
+   "targets": 10,
+   "coverage": 0.4435,
+   "stratified_auc": 0.645,
+   "pooled_auc": 0.548,
+   "direction": "higher",
+   "mechanism": "a foldable monomer that also docks"
+  },
+  {
+   "id": "disc-027",
+   "role": "Discovery",
+   "question": "propose c_ipsae_per_length",
+   "outcome": "admitted: stratified AUC 0.577 on 1872 rows / 554 families",
+   "candidate": "c_ipsae_per_length",
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.5766,
+   "pooled_auc": 0.4855,
+   "direction": "higher",
+   "mechanism": "interface confidence discounted for size"
+  },
+  {
+   "id": "disc-028",
+   "role": "Discovery",
+   "question": "propose c_amphipathy",
+   "outcome": "admitted: stratified AUC 0.511 on 3326 rows / 1169 families",
+   "candidate": "c_amphipathy",
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5109,
+   "pooled_auc": 0.519,
+   "direction": "two-sided",
+   "mechanism": "hydrophobic surface against charged surface"
+  },
+  {
+   "id": "disc-029",
+   "role": "Discovery",
+   "question": "propose c_mpnn_per_residue",
+   "outcome": "admitted: stratified AUC 0.604 on 2896 rows / 1079 families",
+   "candidate": "c_mpnn_per_residue",
+   "n": 2896,
+   "families": 1079,
+   "targets": 35,
+   "coverage": 0.8707,
+   "stratified_auc": 0.6041,
+   "pooled_auc": 0.5548,
+   "direction": "higher",
+   "mechanism": "inverse-folding cost per residue, negated so higher is better"
+  },
+  {
+   "id": "disc-030",
+   "role": "Discovery",
+   "question": "propose c_plddt_minus_flexibility",
+   "outcome": "admitted: stratified AUC 0.589 on 2896 rows / 1079 families",
+   "candidate": "c_plddt_minus_flexibility",
+   "n": 2896,
+   "families": 1079,
+   "targets": 35,
+   "coverage": 0.8707,
+   "stratified_auc": 0.5891,
+   "pooled_auc": 0.7091,
+   "direction": "higher",
+   "mechanism": "foldability penalised by backbone flexibility"
+  },
+  {
+   "id": "fals-031",
+   "role": "Falsification",
+   "question": "f_boltz2_ipsae: is the pooled figure target composition?",
+   "outcome": "pooled 0.531 vs stratified 0.653 (gap -0.122)",
+   "candidate": "f_boltz2_ipsae"
+  },
+  {
+   "id": "fals-032",
+   "role": "Falsification",
+   "question": "f_boltz2_ipsae: does one target carry it?",
+   "outcome": "leave-one-target-out stratified AUC 0.618-0.666 against 0.653",
+   "candidate": "f_boltz2_ipsae"
+  },
+  {
+   "id": "fals-033",
+   "role": "Falsification",
+   "question": "f_boltz2_ipsae: does it work target by target?",
+   "outcome": "9 evaluable targets, median 0.677, 89% above chance, range 0.41-0.99",
+   "candidate": "f_boltz2_ipsae"
+  },
+  {
+   "id": "fals-034",
+   "role": "Falsification",
+   "question": "f_boltz2_ipsae: does it survive on common-coverage rows?",
+   "outcome": "1475 rows: stratified AUC 0.649 against 0.653",
+   "candidate": "f_boltz2_ipsae"
+  },
+  {
+   "id": "fals-035",
+   "role": "Falsification",
+   "question": "f_boltz2_ipsae: is it a family-size artefact?",
+   "outcome": "singleton families 0.631 (n=407), multi-row families 0.645 (n=1465)",
+   "candidate": "f_boltz2_ipsae"
+  },
+  {
+   "id": "fals-036",
+   "role": "Falsification",
+   "question": "f_boltz2_ipsae: incremental value over f_boltz2_ipsae?",
+   "outcome": "not applicable: it is the baseline",
+   "candidate": "f_boltz2_ipsae"
+  },
+  {
+   "id": "fals-037",
+   "role": "Falsification",
+   "question": "f_boltz2_ipsae: does it depend on the assay?",
+   "outcome": "BLI 0.648 (n=1482), SPR 0.818 (n=362)",
+   "candidate": "f_boltz2_ipsae"
+  },
+  {
+   "id": "fals-038",
+   "role": "Falsification",
+   "question": "f_boltz2_ipsae: is its coverage associated with the outcome?",
+   "outcome": "covers 72.1% of binders and 51.5% of non-binders",
+   "candidate": "f_boltz2_ipsae"
+  },
+  {
+   "id": "fals-039",
+   "role": "Falsification",
+   "question": "c_ipsae_x_complex_plddt: is the pooled figure target composition?",
+   "outcome": "pooled 0.439 vs stratified 0.652 (gap -0.213)",
+   "candidate": "c_ipsae_x_complex_plddt"
+  },
+  {
+   "id": "fals-040",
+   "role": "Falsification",
+   "question": "c_ipsae_x_complex_plddt: does one target carry it?",
+   "outcome": "leave-one-target-out stratified AUC 0.618-0.665 against 0.652",
+   "candidate": "c_ipsae_x_complex_plddt"
+  },
+  {
+   "id": "fals-041",
+   "role": "Falsification",
+   "question": "c_ipsae_x_complex_plddt: does it work target by target?",
+   "outcome": "9 evaluable targets, median 0.657, 89% above chance, range 0.42-0.96",
+   "candidate": "c_ipsae_x_complex_plddt"
+  },
+  {
+   "id": "fals-042",
+   "role": "Falsification",
+   "question": "c_ipsae_x_complex_plddt: does it survive on common-coverage rows?",
+   "outcome": "1475 rows: stratified AUC 0.648 against 0.652",
+   "candidate": "c_ipsae_x_complex_plddt"
+  },
+  {
+   "id": "fals-043",
+   "role": "Falsification",
+   "question": "c_ipsae_x_complex_plddt: is it a family-size artefact?",
+   "outcome": "singleton families 0.646 (n=407), multi-row families 0.642 (n=1465)",
+   "candidate": "c_ipsae_x_complex_plddt"
+  },
+  {
+   "id": "fals-044",
+   "role": "Falsification",
+   "question": "c_ipsae_x_complex_plddt: incremental value over f_boltz2_ipsae?",
+   "outcome": "within baseline quartiles, mean stratified AUC 0.545",
+   "candidate": "c_ipsae_x_complex_plddt"
+  },
+  {
+   "id": "fals-045",
+   "role": "Falsification",
+   "question": "c_ipsae_x_complex_plddt: does it depend on the assay?",
+   "outcome": "BLI 0.648 (n=1482), SPR 0.789 (n=362)",
+   "candidate": "c_ipsae_x_complex_plddt"
+  },
+  {
+   "id": "fals-046",
+   "role": "Falsification",
+   "question": "c_ipsae_x_complex_plddt: is its coverage associated with the outcome?",
+   "outcome": "covers 72.1% of binders and 51.5% of non-binders",
+   "candidate": "c_ipsae_x_complex_plddt"
+  },
+  {
+   "id": "fals-047",
+   "role": "Falsification",
+   "question": "c_esmfold_x_ipsae: is the pooled figure target composition?",
+   "outcome": "pooled 0.548 vs stratified 0.645 (gap -0.097)",
+   "candidate": "c_esmfold_x_ipsae"
+  },
+  {
+   "id": "fals-048",
+   "role": "Falsification",
+   "question": "c_esmfold_x_ipsae: does one target carry it?",
+   "outcome": "leave-one-target-out stratified AUC 0.589-0.657 against 0.645",
+   "candidate": "c_esmfold_x_ipsae"
+  },
+  {
+   "id": "fals-049",
+   "role": "Falsification",
+   "question": "c_esmfold_x_ipsae: does it work target by target?",
+   "outcome": "5 evaluable targets, median 0.610, 100% above chance, range 0.52-0.75",
+   "candidate": "c_esmfold_x_ipsae"
+  },
+  {
+   "id": "fals-050",
+   "role": "Falsification",
+   "question": "c_esmfold_x_ipsae: does it survive on common-coverage rows?",
+   "outcome": "1475 rows: stratified AUC 0.645 against 0.645",
+   "candidate": "c_esmfold_x_ipsae"
+  },
+  {
+   "id": "fals-051",
+   "role": "Falsification",
+   "question": "c_esmfold_x_ipsae: is it a family-size artefact?",
+   "outcome": "singleton families 0.648 (n=360), multi-row families 0.628 (n=1115)",
+   "candidate": "c_esmfold_x_ipsae"
+  },
+  {
+   "id": "fals-052",
+   "role": "Falsification",
+   "question": "c_esmfold_x_ipsae: incremental value over f_boltz2_ipsae?",
+   "outcome": "within baseline quartiles, mean stratified AUC 0.530",
+   "candidate": "c_esmfold_x_ipsae"
+  },
+  {
+   "id": "fals-053",
+   "role": "Falsification",
+   "question": "c_esmfold_x_ipsae: does it depend on the assay?",
+   "outcome": "BLI 0.645 (n=1475), SPR nan (n=0)",
+   "candidate": "c_esmfold_x_ipsae"
+  },
+  {
+   "id": "fals-054",
+   "role": "Falsification",
+   "question": "c_esmfold_x_ipsae: is its coverage associated with the outcome?",
+   "outcome": "covers 66.6% of binders and 37.7% of non-binders",
+   "candidate": "c_esmfold_x_ipsae"
+  },
+  {
+   "id": "fals-055",
+   "role": "Falsification",
+   "question": "c_ipsae_minus_iptm: is the pooled figure target composition?",
+   "outcome": "pooled 0.539 vs stratified 0.635 (gap -0.097)",
+   "candidate": "c_ipsae_minus_iptm"
+  },
+  {
+   "id": "fals-056",
+   "role": "Falsification",
+   "question": "c_ipsae_minus_iptm: does one target carry it?",
+   "outcome": "leave-one-target-out stratified AUC 0.570-0.670 against 0.635",
+   "candidate": "c_ipsae_minus_iptm"
+  },
+  {
+   "id": "fals-057",
+   "role": "Falsification",
+   "question": "c_ipsae_minus_iptm: does it work target by target?",
+   "outcome": "9 evaluable targets, median 0.645, 78% above chance, range 0.37-1.00",
+   "candidate": "c_ipsae_minus_iptm"
+  },
+  {
+   "id": "fals-058",
+   "role": "Falsification",
+   "question": "c_ipsae_minus_iptm: does it survive on common-coverage rows?",
+   "outcome": "1475 rows: stratified AUC 0.632 against 0.635",
+   "candidate": "c_ipsae_minus_iptm"
+  },
+  {
+   "id": "fals-059",
+   "role": "Falsification",
+   "question": "c_ipsae_minus_iptm: is it a family-size artefact?",
+   "outcome": "singleton families 0.626 (n=407), multi-row families 0.617 (n=1465)",
+   "candidate": "c_ipsae_minus_iptm"
+  },
+  {
+   "id": "fals-060",
+   "role": "Falsification",
+   "question": "c_ipsae_minus_iptm: incremental value over f_boltz2_ipsae?",
+   "outcome": "within baseline quartiles, mean stratified AUC 0.524",
+   "candidate": "c_ipsae_minus_iptm"
+  },
+  {
+   "id": "fals-061",
+   "role": "Falsification",
+   "question": "c_ipsae_minus_iptm: does it depend on the assay?",
+   "outcome": "BLI 0.632 (n=1482), SPR 0.774 (n=362)",
+   "candidate": "c_ipsae_minus_iptm"
+  },
+  {
+   "id": "fals-062",
+   "role": "Falsification",
+   "question": "c_ipsae_minus_iptm: is its coverage associated with the outcome?",
+   "outcome": "covers 72.1% of binders and 51.5% of non-binders",
+   "candidate": "c_ipsae_minus_iptm"
+  },
+  {
+   "id": "fals-063",
+   "role": "Falsification",
+   "question": "f_boltz2_iptm: is the pooled figure target composition?",
+   "outcome": "pooled 0.543 vs stratified 0.626 (gap -0.082)",
+   "candidate": "f_boltz2_iptm"
+  },
+  {
+   "id": "fals-064",
+   "role": "Falsification",
+   "question": "f_boltz2_iptm: does one target carry it?",
+   "outcome": "leave-one-target-out stratified AUC 0.621-0.632 against 0.626",
+   "candidate": "f_boltz2_iptm"
+  },
+  {
+   "id": "fals-065",
+   "role": "Falsification",
+   "question": "f_boltz2_iptm: does it work target by target?",
+   "outcome": "9 evaluable targets, median 0.623, 89% above chance, range 0.48-0.97",
+   "candidate": "f_boltz2_iptm"
+  },
+  {
+   "id": "fals-066",
+   "role": "Falsification",
+   "question": "f_boltz2_iptm: does it survive on common-coverage rows?",
+   "outcome": "1475 rows: stratified AUC 0.616 against 0.626",
+   "candidate": "f_boltz2_iptm"
+  },
+  {
+   "id": "fals-067",
+   "role": "Falsification",
+   "question": "f_boltz2_iptm: is it a family-size artefact?",
+   "outcome": "singleton families 0.561 (n=407), multi-row families 0.639 (n=1465)",
+   "candidate": "f_boltz2_iptm"
+  },
+  {
+   "id": "fals-068",
+   "role": "Falsification",
+   "question": "f_boltz2_iptm: incremental value over f_boltz2_ipsae?",
+   "outcome": "within baseline quartiles, mean stratified AUC 0.530",
+   "candidate": "f_boltz2_iptm"
+  },
+  {
+   "id": "fals-069",
+   "role": "Falsification",
+   "question": "f_boltz2_iptm: does it depend on the assay?",
+   "outcome": "BLI 0.616 (n=1482), SPR 0.903 (n=362)",
+   "candidate": "f_boltz2_iptm"
+  },
+  {
+   "id": "fals-070",
+   "role": "Falsification",
+   "question": "f_boltz2_iptm: is its coverage associated with the outcome?",
+   "outcome": "covers 72.1% of binders and 51.5% of non-binders",
+   "candidate": "f_boltz2_iptm"
+  },
+  {
+   "id": "vali-071",
+   "role": "Validation",
+   "question": "f_boltz2_ipsae: interval and development permutation p",
+   "outcome": "stratified AUC 0.653 [0.553, 0.730] over 554 families, dev permutation p = 0.0005",
+   "candidate": "f_boltz2_ipsae"
+  },
+  {
+   "id": "vali-072",
+   "role": "Validation",
+   "question": "c_ipsae_x_complex_plddt: interval and development permutation p",
+   "outcome": "stratified AUC 0.652 [0.550, 0.729] over 554 families, dev permutation p = 0.0005",
+   "candidate": "c_ipsae_x_complex_plddt"
+  },
+  {
+   "id": "vali-073",
+   "role": "Validation",
+   "question": "c_esmfold_x_ipsae: interval and development permutation p",
+   "outcome": "stratified AUC 0.645 [0.539, 0.724] over 476 families, dev permutation p = 0.0010",
+   "candidate": "c_esmfold_x_ipsae"
+  },
+  {
+   "id": "vali-074",
+   "role": "Validation",
+   "question": "c_ipsae_minus_iptm: interval and development permutation p",
+   "outcome": "stratified AUC 0.635 [0.533, 0.723] over 554 families, dev permutation p = 0.0080",
+   "candidate": "c_ipsae_minus_iptm"
+  },
+  {
+   "id": "vali-075",
+   "role": "Validation",
+   "question": "f_boltz2_iptm: interval and development permutation p",
+   "outcome": "stratified AUC 0.626 [0.535, 0.688] over 554 families, dev permutation p = 0.0005",
+   "candidate": "f_boltz2_iptm"
+  },
+  {
+   "id": "vali-076",
+   "role": "Validation",
+   "question": "c_mpnn_per_residue: interval and development permutation p",
+   "outcome": "stratified AUC 0.604 [0.470, 0.710] over 1079 families, dev permutation p = 0.0010",
+   "candidate": "c_mpnn_per_residue"
+  },
+  {
+   "id": "vali-077",
+   "role": "Validation",
+   "question": "c_plddt_minus_flexibility: interval and development permutation p",
+   "outcome": "stratified AUC 0.589 [0.511, 0.663] over 1079 families, dev permutation p = 0.0010",
+   "candidate": "c_plddt_minus_flexibility"
+  },
+  {
+   "id": "vali-078",
+   "role": "Validation",
+   "question": "f_molecular_weight: interval and development permutation p",
+   "outcome": "stratified AUC 0.585 [0.479, 0.679] over 1148 families, dev permutation p = 0.0105",
+   "candidate": "f_molecular_weight"
+  },
+  {
+   "id": "vali-079",
+   "role": "Validation",
+   "question": "s_length: interval and development permutation p",
+   "outcome": "stratified AUC 0.583 [0.476, 0.686] over 1169 families, dev permutation p = 0.0160",
+   "candidate": "s_length"
+  },
+  {
+   "id": "vali-080",
+   "role": "Validation",
+   "question": "s_max_run: interval and development permutation p",
+   "outcome": "stratified AUC 0.418 [0.355, 0.515] over 1169 families, dev permutation p = 0.2629",
+   "candidate": "s_max_run"
+  },
+  {
+   "id": "vali-081",
+   "role": "Validation",
+   "question": "f_boltz2_complex_plddt: interval and development permutation p",
+   "outcome": "stratified AUC 0.581 [0.516, 0.624] over 554 families, dev permutation p = 0.0035",
+   "candidate": "f_boltz2_complex_plddt"
+  },
+  {
+   "id": "vali-082",
+   "role": "Validation",
+   "question": "c_ipsae_per_length: interval and development permutation p",
+   "outcome": "stratified AUC 0.577 [0.454, 0.673] over 554 families, dev permutation p = 0.4343",
+   "candidate": "c_ipsae_per_length"
+  },
+  {
+   "id": "vali-083",
+   "role": "Validation",
+   "question": "f_esmfold_plddt: interval and development permutation p",
+   "outcome": "stratified AUC 0.562 [0.514, 0.606] over 1079 families, dev permutation p = 0.0750",
+   "candidate": "f_esmfold_plddt"
+  },
+  {
+   "id": "vali-084",
+   "role": "Validation",
+   "question": "s_gravy: interval and development permutation p",
+   "outcome": "stratified AUC 0.542 [0.481, 0.590] over 1169 families, dev permutation p = 0.7991",
+   "candidate": "s_gravy"
+  },
+  {
+   "id": "vali-085",
+   "role": "Validation",
+   "question": "s_frac_glycine: interval and development permutation p",
+   "outcome": "stratified AUC 0.534 [0.404, 0.654] over 1169 families, dev permutation p = 0.0145",
+   "candidate": "s_frac_glycine"
+  },
+  {
+   "id": "vali-086",
+   "role": "Validation",
+   "question": "s_entropy: interval and development permutation p",
+   "outcome": "stratified AUC 0.469 [0.370, 0.583] over 1169 families, dev permutation p = 0.2654",
+   "candidate": "s_entropy"
+  },
+  {
+   "id": "vali-087",
+   "role": "Validation",
+   "question": "s_frac_aromatic: interval and development permutation p",
+   "outcome": "stratified AUC 0.477 [0.414, 0.560] over 1169 families, dev permutation p = 0.2619",
+   "candidate": "s_frac_aromatic"
+  },
+  {
+   "id": "vali-088",
+   "role": "Validation",
+   "question": "f_proteinmpnn_score: interval and development permutation p",
+   "outcome": "stratified AUC 0.522 [0.450, 0.620] over 1079 families, dev permutation p = 0.2419",
+   "candidate": "f_proteinmpnn_score"
+  },
+  {
+   "id": "vali-089",
+   "role": "Validation",
+   "question": "s_frac_hydrophobic: interval and development permutation p",
+   "outcome": "stratified AUC 0.520 [0.412, 0.633] over 1169 families, dev permutation p = 0.3928",
+   "candidate": "s_frac_hydrophobic"
+  },
+  {
+   "id": "vali-090",
+   "role": "Validation",
+   "question": "f_isoelectric_point: interval and development permutation p",
+   "outcome": "stratified AUC 0.518 [0.442, 0.567] over 1148 families, dev permutation p = 0.7831",
+   "candidate": "f_isoelectric_point"
+  },
+  {
+   "id": "inte-091",
+   "role": "Integration",
+   "question": "which candidates clear their own interval and their declared direction?",
+   "outcome": "8 of 20: ['f_boltz2_ipsae', 'c_ipsae_x_complex_plddt', 'c_esmfold_x_ipsae', 'c_ipsae_minus_iptm', 'f_boltz2_iptm', 'c_plddt_minus_flexibility', 'f_boltz2_complex_plddt', 'f_esmfold_plddt']"
+  },
+  {
+   "id": "inte-092",
+   "role": "Integration",
+   "question": "which survivors are the same objective in disguise?",
+   "outcome": "6 pairs correlate at |r| >= 0.9 on 1475 common rows"
+  },
+  {
+   "id": "inte-093",
+   "role": "Integration",
+   "question": "deduplicate to independent mechanisms",
+   "outcome": "4 clusters: f_boltz2_ipsae+c_ipsae_x_complex_plddt+c_esmfold_x_ipsae+f_boltz2_iptm; c_ipsae_minus_iptm; c_plddt_minus_flexibility+f_esmfold_plddt; f_boltz2_complex_plddt"
+  },
+  {
+   "id": "inte-094",
+   "role": "Integration",
+   "question": "pick one representative per cluster",
+   "outcome": "representatives: ['f_boltz2_ipsae', 'c_ipsae_minus_iptm', 'c_plddt_minus_flexibility', 'f_boltz2_complex_plddt']"
+  },
+  {
+   "id": "inte-095",
+   "role": "Integration",
+   "question": "select at most nine on development-only criteria",
+   "outcome": "selected 4: ['f_boltz2_ipsae', 'c_ipsae_minus_iptm', 'c_plddt_minus_flexibility', 'f_boltz2_complex_plddt']"
+  },
+  {
+   "id": "inte-096",
+   "role": "Integration",
+   "question": "are any selected purely on development AUC?",
+   "outcome": "no: ordering is by fraction of targets above chance, then coverage, then AUC"
+  },
+  {
+   "id": "inte-097",
+   "role": "Integration",
+   "question": "is any objective experimentally validated by this wave?",
+   "outcome": "no: every number here is development-split; the gate's level for all of them is computational_signal_observed"
+  },
+  {
+   "id": "inte-098",
+   "role": "Integration",
+   "question": "record every tested candidate immutably",
+   "outcome": "30 candidates, 99 attempts, written to wave_ledger.json"
+  },
+  {
+   "id": "inte-099",
+   "role": "Integration",
+   "question": "is the held-out family declared?",
+   "outcome": "no: declaration is deferred, as instructed"
+  },
+  {
+   "id": "audi-100",
+   "role": "Audit",
+   "question": "did any attempt touch sealed or blind holdout data?",
+   "outcome": "no: every read was the dev view, the sequence table and the public evaluations"
+  }
+ ],
+ "proposed": {
+  "f_boltz2_ipsae": {
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.6531,
+   "pooled_auc": 0.5313,
+   "direction": "higher",
+   "mechanism": "a co-folding model's pairwise interface confidence should track a real interface"
+  },
+  "f_boltz2_iptm": {
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.6256,
+   "pooled_auc": 0.5435,
+   "direction": "higher",
+   "mechanism": "global interface confidence, the classic proxy"
+  },
+  "f_boltz2_pdockq2": {
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.5107,
+   "pooled_auc": 0.4112,
+   "direction": "higher",
+   "mechanism": "a docking-quality predictor calibrated on real complexes"
+  },
+  "f_boltz2_complex_plddt": {
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.581,
+   "pooled_auc": 0.5407,
+   "direction": "higher",
+   "mechanism": "a complex the model is confident about is more likely to exist"
+  },
+  "f_esmfold_plddt": {
+   "n": 2896,
+   "families": 1079,
+   "targets": 35,
+   "coverage": 0.8707,
+   "stratified_auc": 0.5615,
+   "pooled_auc": 0.7207,
+   "direction": "higher",
+   "mechanism": "a design that does not fold cannot bind; monomer confidence gates everything downstream"
+  },
+  "f_proteinmpnn_score": {
+   "n": 2896,
+   "families": 1079,
+   "targets": 35,
+   "coverage": 0.8707,
+   "stratified_auc": 0.5225,
+   "pooled_auc": 0.616,
+   "direction": "lower",
+   "mechanism": "a sequence the inverse-folding model finds unlikely for its own backbone is less likely to fold"
+  },
+  "f_proteinmpnn_seq_recovery": {
+   "n": 2896,
+   "families": 1079,
+   "targets": 35,
+   "coverage": 0.8707,
+   "stratified_auc": 0.5004,
+   "pooled_auc": 0.594,
+   "direction": "higher",
+   "mechanism": "agreement between the design and what an inverse-folding model would choose"
+  },
+  "f_isoelectric_point": {
+   "n": 3286,
+   "families": 1148,
+   "targets": 40,
+   "coverage": 0.988,
+   "stratified_auc": 0.5185,
+   "pooled_auc": 0.4296,
+   "direction": "two-sided",
+   "mechanism": "charge affects expression and non-specific binding in both directions"
+  },
+  "f_molecular_weight": {
+   "n": 3286,
+   "families": 1148,
+   "targets": 40,
+   "coverage": 0.988,
+   "stratified_auc": 0.5848,
+   "pooled_auc": 0.4987,
+   "direction": "two-sided",
+   "mechanism": "size trades interface area against expression"
+  },
+  "s_length": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5831,
+   "pooled_auc": 0.5097,
+   "direction": "two-sided",
+   "mechanism": "longer chains buy interface and cost expression"
+  },
+  "s_gravy": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5421,
+   "pooled_auc": 0.6253,
+   "direction": "two-sided",
+   "mechanism": "hydrophobicity drives binding and aggregation at once"
+  },
+  "s_net_charge": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.4898,
+   "pooled_auc": 0.4306,
+   "direction": "two-sided",
+   "mechanism": "net charge drives non-specific interaction with charged targets"
+  },
+  "s_charge_density": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5085,
+   "pooled_auc": 0.4383,
+   "direction": "two-sided",
+   "mechanism": "charge per residue, size-normalised"
+  },
+  "s_frac_hydrophobic": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5203,
+   "pooled_auc": 0.6164,
+   "direction": "higher",
+   "mechanism": "buried hydrophobic surface is what most interfaces are made of"
+  },
+  "s_frac_charged": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.4977,
+   "pooled_auc": 0.5328,
+   "direction": "two-sided",
+   "mechanism": "charged surface resists aggregation and can block an interface"
+  },
+  "s_frac_aromatic": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.4766,
+   "pooled_auc": 0.3668,
+   "direction": "higher",
+   "mechanism": "aromatics are over-represented in binding hot spots"
+  },
+  "s_frac_glycine": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5343,
+   "pooled_auc": 0.5642,
+   "direction": "lower",
+   "mechanism": "glycine costs backbone rigidity and pays entropy on binding"
+  },
+  "s_frac_proline": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5093,
+   "pooled_auc": 0.5642,
+   "direction": "lower",
+   "mechanism": "proline breaks helices and disrupts designed secondary structure"
+  },
+  "s_frac_cysteine": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.486,
+   "pooled_auc": 0.473,
+   "direction": "two-sided",
+   "mechanism": "free cysteines mis-pair and cost expression"
+  },
+  "s_frac_alanine": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.4825,
+   "pooled_auc": 0.3854,
+   "direction": "lower",
+   "mechanism": "alanine-rich designs are low-complexity and often non-expressing"
+  },
+  "s_helix_propensity": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5052,
+   "pooled_auc": 0.6104,
+   "direction": "two-sided",
+   "mechanism": "helical bundles are the dominant designed fold"
+  },
+  "s_max_run": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.4181,
+   "pooled_auc": 0.5457,
+   "direction": "lower",
+   "mechanism": "homopolymer runs mark low-complexity, poorly behaved sequence"
+  },
+  "s_entropy": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.4694,
+   "pooled_auc": 0.4207,
+   "direction": "higher",
+   "mechanism": "compositional diversity is a proxy for a designable sequence"
+  },
+  "c_ipsae_x_complex_plddt": {
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.6521,
+   "pooled_auc": 0.4388,
+   "direction": "higher",
+   "mechanism": "a confident interface on a confidently folded complex"
+  },
+  "c_ipsae_minus_iptm": {
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.6354,
+   "pooled_auc": 0.5387,
+   "direction": "higher",
+   "mechanism": "what the pair-wise interface score adds over the global one"
+  },
+  "c_esmfold_x_ipsae": {
+   "n": 1475,
+   "families": 476,
+   "targets": 10,
+   "coverage": 0.4435,
+   "stratified_auc": 0.645,
+   "pooled_auc": 0.548,
+   "direction": "higher",
+   "mechanism": "a foldable monomer that also docks"
+  },
+  "c_ipsae_per_length": {
+   "n": 1872,
+   "families": 554,
+   "targets": 15,
+   "coverage": 0.5628,
+   "stratified_auc": 0.5766,
+   "pooled_auc": 0.4855,
+   "direction": "higher",
+   "mechanism": "interface confidence discounted for size"
+  },
+  "c_amphipathy": {
+   "n": 3326,
+   "families": 1169,
+   "targets": 40,
+   "coverage": 1.0,
+   "stratified_auc": 0.5109,
+   "pooled_auc": 0.519,
+   "direction": "two-sided",
+   "mechanism": "hydrophobic surface against charged surface"
+  },
+  "c_mpnn_per_residue": {
+   "n": 2896,
+   "families": 1079,
+   "targets": 35,
+   "coverage": 0.8707,
+   "stratified_auc": 0.6041,
+   "pooled_auc": 0.5548,
+   "direction": "higher",
+   "mechanism": "inverse-folding cost per residue, negated so higher is better"
+  },
+  "c_plddt_minus_flexibility": {
+   "n": 2896,
+   "families": 1079,
+   "targets": 35,
+   "coverage": 0.8707,
+   "stratified_auc": 0.5891,
+   "pooled_auc": 0.7091,
+   "direction": "higher",
+   "mechanism": "foldability penalised by backbone flexibility"
+  }
+ },
+ "falsification": {
+  "f_boltz2_ipsae": {
+   "P1_pooled_minus_stratified": -0.1218,
+   "P2_leave_one_target_out_range": [
+    0.6181,
+    0.6656
+   ],
+   "P3_per_target": {
+    "n_targets": 9,
+    "range": [
+     0.415,
+     0.986
+    ],
+    "median": 0.677,
+    "fraction_above_chance": 0.889
+   },
+   "P4_common_coverage_auc": 0.6487,
+   "P5_family_size": {
+    "singleton": 0.6305,
+    "multi": 0.6448,
+    "n_singleton": 407,
+    "n_multi": 1465
+   },
+   "P6_incremental": "is the baseline",
+   "P7_assay": {
+    "bli": 0.6483,
+    "spr": 0.8181,
+    "n_bli": 1482,
+    "n_spr": 362
+   },
+   "P8_coverage_association": {
+    "covered_positives": 0.721,
+    "covered_negatives": 0.5154
+   }
+  },
+  "c_ipsae_x_complex_plddt": {
+   "P1_pooled_minus_stratified": -0.2133,
+   "P2_leave_one_target_out_range": [
+    0.6178,
+    0.6645
+   ],
+   "P3_per_target": {
+    "n_targets": 9,
+    "range": [
+     0.425,
+     0.96
+    ],
+    "median": 0.657,
+    "fraction_above_chance": 0.889
+   },
+   "P4_common_coverage_auc": 0.6483,
+   "P5_family_size": {
+    "singleton": 0.6459,
+    "multi": 0.6416,
+    "n_singleton": 407,
+    "n_multi": 1465
+   },
+   "P6_incremental": {
+    "within_baseline_quartiles_mean_auc": 0.5449,
+    "n_cells": 4
+   },
+   "P7_assay": {
+    "bli": 0.648,
+    "spr": 0.7886,
+    "n_bli": 1482,
+    "n_spr": 362
+   },
+   "P8_coverage_association": {
+    "covered_positives": 0.721,
+    "covered_negatives": 0.5154
+   }
+  },
+  "c_esmfold_x_ipsae": {
+   "P1_pooled_minus_stratified": -0.097,
+   "P2_leave_one_target_out_range": [
+    0.5888,
+    0.657
+   ],
+   "P3_per_target": {
+    "n_targets": 5,
+    "range": [
+     0.522,
+     0.752
+    ],
+    "median": 0.61,
+    "fraction_above_chance": 1.0
+   },
+   "P4_common_coverage_auc": 0.645,
+   "P5_family_size": {
+    "singleton": 0.6484,
+    "multi": 0.6275,
+    "n_singleton": 360,
+    "n_multi": 1115
+   },
+   "P6_incremental": {
+    "within_baseline_quartiles_mean_auc": 0.5303,
+    "n_cells": 4
+   },
+   "P7_assay": {
+    "bli": 0.645,
+    "spr": NaN,
+    "n_bli": 1475,
+    "n_spr": 0
+   },
+   "P8_coverage_association": {
+    "covered_positives": 0.6662,
+    "covered_negatives": 0.3767
+   }
+  },
+  "c_ipsae_minus_iptm": {
+   "P1_pooled_minus_stratified": -0.0967,
+   "P2_leave_one_target_out_range": [
+    0.5697,
+    0.6703
+   ],
+   "P3_per_target": {
+    "n_targets": 9,
+    "range": [
+     0.374,
+     0.996
+    ],
+    "median": 0.645,
+    "fraction_above_chance": 0.778
+   },
+   "P4_common_coverage_auc": 0.6318,
+   "P5_family_size": {
+    "singleton": 0.6258,
+    "multi": 0.6166,
+    "n_singleton": 407,
+    "n_multi": 1465
+   },
+   "P6_incremental": {
+    "within_baseline_quartiles_mean_auc": 0.5238,
+    "n_cells": 4
+   },
+   "P7_assay": {
+    "bli": 0.6319,
+    "spr": 0.7736,
+    "n_bli": 1482,
+    "n_spr": 362
+   },
+   "P8_coverage_association": {
+    "covered_positives": 0.721,
+    "covered_negatives": 0.5154
+   }
+  },
+  "f_boltz2_iptm": {
+   "P1_pooled_minus_stratified": -0.0821,
+   "P2_leave_one_target_out_range": [
+    0.6208,
+    0.6324
+   ],
+   "P3_per_target": {
+    "n_targets": 9,
+    "range": [
+     0.481,
+     0.97
+    ],
+    "median": 0.623,
+    "fraction_above_chance": 0.889
+   },
+   "P4_common_coverage_auc": 0.6162,
+   "P5_family_size": {
+    "singleton": 0.5606,
+    "multi": 0.6389,
+    "n_singleton": 407,
+    "n_multi": 1465
+   },
+   "P6_incremental": {
+    "within_baseline_quartiles_mean_auc": 0.53,
+    "n_cells": 4
+   },
+   "P7_assay": {
+    "bli": 0.6156,
+    "spr": 0.9029,
+    "n_bli": 1482,
+    "n_spr": 362
+   },
+   "P8_coverage_association": {
+    "covered_positives": 0.721,
+    "covered_negatives": 0.5154
+   }
+  }
+ },
+ "validation": {
+  "f_boltz2_ipsae": {
+   "auc": 0.6531,
+   "ci95": [
+    0.5527,
+    0.7303
+   ],
+   "n_families": 554,
+   "dev_permutation_p": 0.0005,
+   "excludes_chance": true,
+   "direction_declared": "higher",
+   "direction_holds": true
+  },
+  "c_ipsae_x_complex_plddt": {
+   "auc": 0.6521,
+   "ci95": [
+    0.5504,
+    0.7294
+   ],
+   "n_families": 554,
+   "dev_permutation_p": 0.0005,
+   "excludes_chance": true,
+   "direction_declared": "higher",
+   "direction_holds": true
+  },
+  "c_esmfold_x_ipsae": {
+   "auc": 0.645,
+   "ci95": [
+    0.5387,
+    0.7237
+   ],
+   "n_families": 476,
+   "dev_permutation_p": 0.001,
+   "excludes_chance": true,
+   "direction_declared": "higher",
+   "direction_holds": true
+  },
+  "c_ipsae_minus_iptm": {
+   "auc": 0.6354,
+   "ci95": [
+    0.5326,
+    0.7232
+   ],
+   "n_families": 554,
+   "dev_permutation_p": 0.008,
+   "excludes_chance": true,
+   "direction_declared": "higher",
+   "direction_holds": true
+  },
+  "f_boltz2_iptm": {
+   "auc": 0.6256,
+   "ci95": [
+    0.5345,
+    0.688
+   ],
+   "n_families": 554,
+   "dev_permutation_p": 0.0005,
+   "excludes_chance": true,
+   "direction_declared": "higher",
+   "direction_holds": true
+  },
+  "c_mpnn_per_residue": {
+   "auc": 0.6041,
+   "ci95": [
+    0.4698,
+    0.7096
+   ],
+   "n_families": 1079,
+   "dev_permutation_p": 0.001,
+   "excludes_chance": false,
+   "direction_declared": "higher",
+   "direction_holds": true
+  },
+  "c_plddt_minus_flexibility": {
+   "auc": 0.5891,
+   "ci95": [
+    0.5108,
+    0.6635
+   ],
+   "n_families": 1079,
+   "dev_permutation_p": 0.001,
+   "excludes_chance": true,
+   "direction_declared": "higher",
+   "direction_holds": true
+  },
+  "f_molecular_weight": {
+   "auc": 0.5848,
+   "ci95": [
+    0.4787,
+    0.6788
+   ],
+   "n_families": 1148,
+   "dev_permutation_p": 0.01049,
+   "excludes_chance": false,
+   "direction_declared": "two-sided",
+   "direction_holds": null
+  },
+  "s_length": {
+   "auc": 0.5831,
+   "ci95": [
+    0.4764,
+    0.6861
+   ],
+   "n_families": 1169,
+   "dev_permutation_p": 0.01599,
+   "excludes_chance": false,
+   "direction_declared": "two-sided",
+   "direction_holds": null
+  },
+  "s_max_run": {
+   "auc": 0.4181,
+   "ci95": [
+    0.3549,
+    0.5147
+   ],
+   "n_families": 1169,
+   "dev_permutation_p": 0.26287,
+   "excludes_chance": false,
+   "direction_declared": "lower",
+   "direction_holds": false
+  },
+  "f_boltz2_complex_plddt": {
+   "auc": 0.581,
+   "ci95": [
+    0.5156,
+    0.6236
+   ],
+   "n_families": 554,
+   "dev_permutation_p": 0.0035,
+   "excludes_chance": true,
+   "direction_declared": "higher",
+   "direction_holds": true
+  },
+  "c_ipsae_per_length": {
+   "auc": 0.5766,
+   "ci95": [
+    0.4544,
+    0.6729
+   ],
+   "n_families": 554,
+   "dev_permutation_p": 0.43428,
+   "excludes_chance": false,
+   "direction_declared": "higher",
+   "direction_holds": true
+  },
+  "f_esmfold_plddt": {
+   "auc": 0.5615,
+   "ci95": [
+    0.5141,
+    0.6058
+   ],
+   "n_families": 1079,
+   "dev_permutation_p": 0.07496,
+   "excludes_chance": true,
+   "direction_declared": "higher",
+   "direction_holds": true
+  },
+  "s_gravy": {
+   "auc": 0.5421,
+   "ci95": [
+    0.4811,
+    0.5904
+   ],
+   "n_families": 1169,
+   "dev_permutation_p": 0.7991,
+   "excludes_chance": false,
+   "direction_declared": "two-sided",
+   "direction_holds": null
+  },
+  "s_frac_glycine": {
+   "auc": 0.5343,
+   "ci95": [
+    0.4039,
+    0.6544
+   ],
+   "n_families": 1169,
+   "dev_permutation_p": 0.01449,
+   "excludes_chance": false,
+   "direction_declared": "lower",
+   "direction_holds": true
+  },
+  "s_entropy": {
+   "auc": 0.4694,
+   "ci95": [
+    0.37,
+    0.583
+   ],
+   "n_families": 1169,
+   "dev_permutation_p": 0.26537,
+   "excludes_chance": false,
+   "direction_declared": "higher",
+   "direction_holds": false
+  },
+  "s_frac_aromatic": {
+   "auc": 0.4766,
+   "ci95": [
+    0.4143,
+    0.5603
+   ],
+   "n_families": 1169,
+   "dev_permutation_p": 0.26187,
+   "excludes_chance": false,
+   "direction_declared": "higher",
+   "direction_holds": false
+  },
+  "f_proteinmpnn_score": {
+   "auc": 0.5225,
+   "ci95": [
+    0.4501,
+    0.6196
+   ],
+   "n_families": 1079,
+   "dev_permutation_p": 0.24188,
+   "excludes_chance": false,
+   "direction_declared": "lower",
+   "direction_holds": true
+  },
+  "s_frac_hydrophobic": {
+   "auc": 0.5203,
+   "ci95": [
+    0.4124,
+    0.6331
+   ],
+   "n_families": 1169,
+   "dev_permutation_p": 0.3928,
+   "excludes_chance": false,
+   "direction_declared": "higher",
+   "direction_holds": true
+  },
+  "f_isoelectric_point": {
+   "auc": 0.5185,
+   "ci95": [
+    0.442,
+    0.5668
+   ],
+   "n_families": 1148,
+   "dev_permutation_p": 0.78311,
+   "excludes_chance": false,
+   "direction_declared": "two-sided",
+   "direction_holds": null
+  }
+ },
+ "clusters": [
+  [
+   "f_boltz2_ipsae",
+   "c_ipsae_x_complex_plddt",
+   "c_esmfold_x_ipsae",
+   "f_boltz2_iptm"
+  ],
+  [
+   "c_ipsae_minus_iptm"
+  ],
+  [
+   "c_plddt_minus_flexibility",
+   "f_esmfold_plddt"
+  ],
+  [
+   "f_boltz2_complex_plddt"
+  ]
+ ],
+ "selected": [
+  "f_boltz2_ipsae",
+  "c_ipsae_minus_iptm",
+  "c_plddt_minus_flexibility",
+  "f_boltz2_complex_plddt"
+ ],
+ "correlations": {
+  "f_boltz2_ipsae|c_ipsae_x_complex_plddt": 0.974,
+  "f_boltz2_ipsae|c_esmfold_x_ipsae": 0.976,
+  "f_boltz2_ipsae|c_ipsae_minus_iptm": 0.822,
+  "f_boltz2_ipsae|f_boltz2_iptm": 0.922,
+  "f_boltz2_ipsae|c_plddt_minus_flexibility": 0.083,
+  "f_boltz2_ipsae|f_boltz2_complex_plddt": 0.454,
+  "f_boltz2_ipsae|f_esmfold_plddt": 0.023,
+  "c_ipsae_x_complex_plddt|c_esmfold_x_ipsae": 0.953,
+  "c_ipsae_x_complex_plddt|c_ipsae_minus_iptm": 0.689,
+  "c_ipsae_x_complex_plddt|f_boltz2_iptm": 0.974,
+  "c_ipsae_x_complex_plddt|c_plddt_minus_flexibility": 0.114,
+  "c_ipsae_x_complex_plddt|f_boltz2_complex_plddt": 0.486,
+  "c_ipsae_x_complex_plddt|f_esmfold_plddt": 0.047,
+  "c_esmfold_x_ipsae|c_ipsae_minus_iptm": 0.806,
+  "c_esmfold_x_ipsae|f_boltz2_iptm": 0.898,
+  "c_esmfold_x_ipsae|c_plddt_minus_flexibility": 0.253,
+  "c_esmfold_x_ipsae|f_boltz2_complex_plddt": 0.534,
+  "c_esmfold_x_ipsae|f_esmfold_plddt": 0.204,
+  "c_ipsae_minus_iptm|f_boltz2_iptm": 0.538,
+  "c_ipsae_minus_iptm|c_plddt_minus_flexibility": 0.03,
+  "c_ipsae_minus_iptm|f_boltz2_complex_plddt": 0.363,
+  "c_ipsae_minus_iptm|f_esmfold_plddt": 0.009,
+  "f_boltz2_iptm|c_plddt_minus_flexibility": 0.102,
+  "f_boltz2_iptm|f_boltz2_complex_plddt": 0.425,
+  "f_boltz2_iptm|f_esmfold_plddt": 0.028,
+  "c_plddt_minus_flexibility|f_boltz2_complex_plddt": 0.53,
+  "c_plddt_minus_flexibility|f_esmfold_plddt": 0.927,
+  "f_boltz2_complex_plddt|f_esmfold_plddt": 0.478
+ }
+}

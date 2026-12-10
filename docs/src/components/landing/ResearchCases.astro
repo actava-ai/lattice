@@ -1,0 +1,88 @@
+---
+import AtlasStudy from "./AtlasStudy.astro";
+import KrasStudy from "./KrasStudy.astro";
+import MathStudy from "./MathStudy.astro";
+import SeaquestStudy from "./SeaquestStudy.astro";
+import atlasPaper from "../../../../research-examples/perturbseq-atlas/paper/discovery1000.pdf?url";
+import krasPaper from "../../../../research-examples/kras-pmhc/paper/report.pdf?url";
+import wspPaper from "../../../../research-examples/weight-space-programming/writeup.pdf?url";
+
+// Research done with Lattice: one card per study, switched by the tabs above. Each card has the same
+// layout (CaseStudy): an opening over a hero image, then two figures. Numbers match the study page.
+const cases = [
+  {
+    id: "perturbseq",
+    tab: "Mouse Brain Gene Atlas",
+    title: "How we used lattice to rebuild and test OpenAI’s mouse brain atlas in 10,000+ agent runs",
+    study: AtlasStudy,
+    href: "/docs/examples/one-agent-per-perturbation/",
+    report: atlasPaper,
+  },
+  {
+    id: "kras",
+    tab: "KRAS Protein Design",
+    title: "Lattice agents searched 4,027 protein backbones and selected 20 candidates",
+    study: KrasStudy,
+    href: "/docs/examples/kras-protein-design/",
+    report: krasPaper,
+  },
+  {
+    id: "seaquest",
+    tab: "MinAtar Seaquest",
+    title: "44 agents built a better Seaquest player in two rounds",
+    study: SeaquestStudy,
+    href: "/docs/examples/weight-space-programming/",
+    report: wspPaper + "#page=6",
+  },
+  {
+    id: "qwen",
+    tab: "Competition math",
+    title: "90 agent runs searched for weight edits that improve Qwen’s math",
+    study: MathStudy,
+    href: "/docs/examples/weight-space-programming/",
+    report: wspPaper + "#page=3",
+  },
+];
+---
+
+<div class="cases">
+  <div class="tabs" role="tablist" aria-label="Research cases">
+    {cases.map((c, i) => (
+      <button type="button" role="tab" id={`tab-${c.id}`} tabindex={i === 0 ? 0 : -1} aria-selected={i === 0 ? "true" : "false"} aria-controls={`case-${c.id}`} data-case={c.id}>{c.tab}</button>
+    ))}
+  </div>
+
+  {cases.map((c, i) => {
+    const Study = c.study;
+    return (
+      <article class="case" id={`case-${c.id}`} role="tabpanel" aria-labelledby={`tab-${c.id}`} hidden={i !== 0}>
+        <Study title={c.title} href={c.href} report={c.report} />
+      </article>
+    );
+  })}
+</div>
+
+<script is:inline>
+  document.querySelectorAll(".cases").forEach((root) => {
+    const tabs = Array.from(root.querySelectorAll('[role="tab"]'));
+    function select(tab) {
+      for (const item of tabs) {
+        const selected = item === tab;
+        item.setAttribute("aria-selected", String(selected));
+        item.tabIndex = selected ? 0 : -1;
+        document.getElementById(item.getAttribute("aria-controls")).hidden = !selected;
+      }
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("keydown", (event) => {
+        const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          Home: 0, End: tabs.length - 1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        tabs[next].focus();
+        select(tabs[next]);
+      });
+    });
+  });
+</script>

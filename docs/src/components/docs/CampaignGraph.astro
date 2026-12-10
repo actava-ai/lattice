@@ -1,0 +1,24 @@
+---
+// The campaign file in "Campaign files" as a graph: fetch once, fan out a
+// hundred fits that need it, then one unit that reads them all.
+import Figure from "./Figure.astro";
+const cell = 8, gap = 3, cols = 10;
+const fits = Array.from({ length: 100 }, (_, k) => ({ x: 306 + (k % cols) * (cell + gap), y: 38 + Math.floor(k / cols) * (cell + gap) }));
+---
+
+<Figure caption="needs makes a unit wait for others; a group name means every unit of the group. A unit that needs others pulls their output first.">
+  <svg class="lf-svg" viewBox="0 0 740 190" role="img" aria-label="One fetch unit, then a group of one hundred fit units that need it, then one synth unit that needs the whole group">
+    <defs>
+      <marker id="cg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" class="lf-arrowhead" /></marker>
+    </defs>
+    <g class="lf-box"><rect x="20" y="62" width="150" height="58" rx="8" /><text class="lf-mono" x="95" y="87" text-anchor="middle">fetch</text><text class="lf-sub" x="95" y="105" text-anchor="middle">cmd unit, runs once</text></g>
+    <path class="lf-line" d="M170 91H276" marker-end="url(#cg-arrow)" />
+    <text class="lf-note" x="223" y="82" text-anchor="middle">needs</text>
+    <g class="lf-box quiet"><rect x="280" y="24" width="160" height="152" rx="10" /></g>
+    {fits.map((f) => <rect class="lf-slot on" x={f.x} y={f.y} width={cell} height={cell} rx="2" />)}
+    <text class="lf-mono small" x="360" y="166" text-anchor="middle">fit-001 to fit-100</text>
+    <path class="lf-line" d="M440 91H556" marker-end="url(#cg-arrow)" />
+    <text class="lf-note" x="498" y="82" text-anchor="middle">needs the group</text>
+    <g class="lf-box lattice"><rect x="560" y="62" width="160" height="58" rx="8" /><text class="lf-mono" x="640" y="87" text-anchor="middle">synth</text><text class="lf-sub" x="640" y="105" text-anchor="middle">reads every fit's result</text></g>
+  </svg>
+</Figure>

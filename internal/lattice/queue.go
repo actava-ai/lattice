@@ -1,0 +1,213 @@
+package lattice
+
+import (
+	"fmt"
+	"sort"
+	"time"
+
+	"github.com/actava-ai/lattice/internal/board"
+	"github.com/actava-ai/lattice/internal/logx"
+	"github.com/actava-ai/lattice/internal/prefs"
+	"github.com/actava-ai/lattice/internal/status"
+)
+
+// StartTimeout is how long a claimed queued agent may go without a pane
+// before it is marked error, and how long an "unknown" agent (just started,
+// not classified yet) counts as busy.
+var StartTimeout = 2 * time.Minute
+
+// busy reports whether an agent counts against max_working at now. unknown
+// counts only for StartTimeout, so agents whose screen never matches a
+// pattern can't freeze the queue; stuck stays busy (real CPU or a hang).
+func busy(a *board.Agent, now time.Time) bool {
+	switch status.Status(a.Status) {
+	case status.Working, status.Stuck, status.Starting:
+		return true
+	case status.Unknown:
+		since := a.StatusSince
+		if since.IsZero() {
+			since = a.Created
+		}
+		return now.Sub(since) < StartTimeout
+	}
+	return false
+}
+
+// pending reports whether an agent is queued or being started (no pane yet).
+func pending(st string) bool {
+	return st == string(status.Queued) || st == string(status.Starting)
+}
+
+func countBusy(b *board.Board, now time.Time) int {
+	n := 0
+	for _, a := range b.Agents {
+		if busy(a, now) {
+			n++
+		}
+	}
+	return n
+}
+
+// hasPending reports whether any agent is queued or starting.
+func hasPending(b *board.Board) bool {
+	for _, a := range b.Agents {
+		if pending(a.Status) {
+			return true
+		}
+	}
+	return false
+}
+
+// Busy is how many agents on the board count against max_working.
+func (f *Lattice) Busy() int {
+	return countBusy(f.Store.Load(), time.Now())
+}
+
+// QueueOrder returns the queued agents in start order: oldest Created first,
+// then name. The drain starts [0]; the TUI shows its index+1 as "#n".
+func QueueOrder(as []*board.Agent) []*board.Agent {
+	var q []*board.Agent
+	for _, a := range as {
+		if a.Status == string(status.Queued) {
+			q = append(q, a)
+		}
+	}
+	sort.SliceStable(q, func(i, j int) bool {
+		if !q[i].Created.Equal(q[j].Created) {
+			return q[i].Created.Before(q[j].Created)
+		}
+		return q[i].Name < q[j].Name
+	})
+	return q
+}
+
+// enqueue writes the agent as queued when max_working is reached, memory
+// is low, or others are already waiting (FIFO: a new spawn never jumps the
+// queue). It returns nil, nil when there is a free slot and the caller
+// should launch. wantWT is kept on the entry so the drain makes the same
+// worktree choice the spawn asked for, whatever config.toml says by then;
+// card is kept for the same reason, and so is the effort level
+// and the model the spawn named.
+func (f *Lattice) enqueue(name, profile, dir, prompt string, wantWT bool, card *board.Card, role Role, effort, driver, model string) (*board.Agent, error) {
+	return f.enqueueWith(func(now time.Time, note string) *board.Agent {
+		a := &board.Agent{Name: name, Profile: profile, Patterns: f.Profiles[profile].Patterns, Dir: dir, Goal: prompt,
+			Status: string(status.Queued), Created: now, StatusSince: now, NoWorktree: !wantWT, LastLine: note, Card: card,
+			Leader: role.Leader, LeadBy: role.LeadBy, Interactive: role.Interactive, Effort: effort, Driver: boardDriver(driver), Model: model}
+		a.SetOwner(role.Admiral)
+		return a
+	})
+}
+
+// enqueueWith is enqueue for the queued entry build makes.
+func (f *Lattice) enqueueWith(build func(now time.Time, note string) *board.Agent) (*board.Agent, error) {
+	limit := f.MaxWorking()
+	low, free, mem := f.LowMemory()
+	off, since := f.Offline()
+	hold, note := low || off, ""
+	switch {
+	case off: // a start would fail on the network
+		note = "waiting for the network (offline since " + since.Format("15:04") + ")"
+	case low:
+		note = LowMemoryNote(free, mem)
+	}
+	if limit <= 0 && !hold {
+		return nil, nil
+	}
+	var a *board.Agent
+	n := 0
+	err := f.Store.Update(func(b *board.Board) error {
+		now := time.Now()
+		if n = countBusy(b, now); !hold && n < limit && !hasPending(b) {
+			return nil
+		}
+		a = build(now, note)
+		if _, taken := b.Agents[a.Name]; taken {
+			name := a.Name
+			a = nil
+			return fmt.Errorf("agent %q already exists", name)
+		}
+		b.Agents[a.Name] = a
+		if a.SessionID == "" { // a queued resume keeps the record until it starts
+			b.DropClosed(a.Name)
+		}
+		f.Store.AppendEvent(board.Event{Time: now, Agent: a.Name, From: "", To: a.Status})
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if a != nil {
+		logx.For("lattice").Info("queued", "agent", a.Name, "profile", a.Profile, "dir", a.Dir, "busy", n, "max_working", limit, "low_memory", low, "offline", off)
+	}
+	return a, nil
+}
+
+// claimQueued runs inside Refresh's board update: with a free slot it marks
+// the next queued agent starting and returns a copy to launch. A low memory
+// reading holds the queue where it is: starting another agent now is what
+// the guard is there to prevent.
+// limit is max_working as Refresh read it, outside the board lock: a
+// config read must not happen while every other process waits on it.
+func (f *Lattice) claimQueued(b *board.Board, now time.Time, low bool, limit int) *board.Agent {
+	if low {
+		return nil
+	}
+	if limit > 0 && countBusy(b, now) >= limit {
+		return nil
+	}
+	q := QueueOrder(b.Sorted())
+	if len(q) == 0 {
+		return nil
+	}
+	a := q[0]
+	a.Status, a.StatusSince = string(status.Starting), now
+	f.Store.AppendEvent(board.Event{Time: now, Agent: a.Name, From: string(status.Queued), To: a.Status})
+	logx.For("lattice").Info("queue start", "agent", a.Name, "profile", a.Profile)
+	c := *a
+	return &c
+}
+
+// startQueued launches a claimed agent; Refresh runs it in a goroutine so the
+// poll never waits on tmux or the tool's ready check.
+func (f *Lattice) startQueued(a *board.Agent) {
+	start := func() error {
+		_, err := f.launch(a.Name, a.Profile, a.Dir, a.Goal, true, !a.NoWorktree, a.Card, Role{Leader: a.Leader, LeadBy: a.LeadBy, Interactive: a.Interactive, Admiral: a.Admiral}, a.Effort, queuedDriver(a), a.Model)
+		return err
+	}
+	if a.SessionID != "" { // a queued resume
+		start = func() error { return f.resumeQueued(a) }
+	}
+	if err := start(); err != nil {
+		logx.For("lattice").Error("queue start failed", "agent", a.Name, "err", err)
+		if err := f.Store.Update(func(b *board.Board) error {
+			// Only our claim turns into an error; a closed or re-spawned
+			// agent is left alone.
+			if cur, ok := b.Agents[a.Name]; ok && cur.Status == string(status.Starting) {
+				now := time.Now()
+				f.Store.AppendEvent(board.Event{Time: now, Agent: a.Name, From: cur.Status, To: string(status.Error)})
+				cur.Status, cur.StatusSince, cur.LastLine = string(status.Error), now, "queue start failed: "+err.Error()
+			}
+			return nil
+		}); err != nil {
+			logx.For("lattice").Warn("queue start failure not saved", "agent", a.Name, "err", err)
+		}
+	}
+}
+
+// keepPending is the status of a queued or starting agent that has no pane:
+// unchanged, except a start that never got a pane turns into an error.
+func keepPending(a *board.Agent, now time.Time) string {
+	if a.Status == string(status.Starting) && now.Sub(a.StatusSince) > StartTimeout {
+		a.LastLine = "queue start timed out"
+		return string(status.Error)
+	}
+	return a.Status
+}
+
+// queuedDriver is the driver a queued entry was spawned with.
+func queuedDriver(a *board.Agent) string {
+	if a.ACP() {
+		return prefs.DriverACP
+	}
+	return prefs.DriverTmux
+}

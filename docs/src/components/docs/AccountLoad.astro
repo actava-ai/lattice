@@ -1,0 +1,32 @@
+---
+// The account pool: each new unit goes to the least-loaded account that can
+// run it. One account runs half as many after a rate limit; one rests until
+// its usage limit resets. The example numbers are illustrative.
+import Figure from "./Figure.astro";
+const rows = [
+  { name: "work", kind: "Claude Max", load: 31, cap: 48, state: "ok" },
+  { name: "lab", kind: "Claude Max", load: 22, cap: 48, state: "ok", next: true },
+  { name: "personal", kind: "Claude Pro", load: 12, cap: 24, state: "slowed after a rate limit" },
+  { name: "team", kind: "API key", load: 0, cap: 48, state: "resting until 04:20" },
+];
+const x0 = 190, w = 300, row = 40, y0 = 26;
+---
+
+<Figure caption="Each new unit goes to the least-loaded account that can run it. Example numbers.">
+  <svg class="lf-svg" viewBox="0 0 740 196" role="img" aria-label="Four accounts with their load: work 31 of 48, lab 22 of 48 and next to get a unit, personal 12 of 24 slowed after a rate limit, team resting until its limit resets">
+    {rows.map((r, i) => {
+      const y = y0 + i * row;
+      return (
+        <g class={r.next ? "lf-row next" : r.load === 0 ? "lf-row resting" : "lf-row"}>
+          <text class="lf-mono" x="20" y={y + 13}>{r.name}</text>
+          <text class="lf-sub" x="100" y={y + 13}>{r.kind}</text>
+          <rect class="lf-track" x={x0} y={y + 3} width={w} height="12" rx="6" />
+          <rect class="lf-fill" x={x0} y={y + 3} width={Math.max(0.001, (r.load / r.cap) * w)} height="12" rx="6" />
+          <text class="lf-sub" x={x0 + w + 12} y={y + 13}>{r.load} of {r.cap}</text>
+          <text class="lf-state" x={x0 + w + 72} y={y + 13}>{r.state}</text>
+        </g>
+      );
+    })}
+    <text class="lf-accent" x="20" y={y0 + 4 * row + 4}>The next unit goes to lab, the least-loaded account.</text>
+  </svg>
+</Figure>

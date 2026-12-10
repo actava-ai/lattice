@@ -1,0 +1,44 @@
+pack_id: lit2obj-pmhc
+pack_version: 0.1.0
+description: >
+  Literature-to-objective discovery for mutation-specific pMHC binders. Unit = one bounded research
+  assignment held by one of four roles: a Literature Scout working one sub-topic, a Theory agent
+  formulating one objective proposal from the evidence already gathered, an Adversarial Falsifier
+  attacking one proposal it did not write, or a Synthesis agent auditing a slice of the record.
+
+  This is a HYPOTHESIS-GENERATION programme. Nothing it produces is an experimentally validated
+  objective, and the deliverable of a scout is a verified citation rather than a conclusion. The
+  campaign has already eliminated five metric classes against measured KRAS G12D selectivity labels,
+  each by a control rather than a threshold, and two of those carry tombstones scoped to `tcr`. The
+  central question is what the biophysics literature has made plausible that has NOT yet been
+  adequately tested for single-residue-specific de novo binder design -- so an assignment that
+  returns "the literature does not support this" is a successful assignment.
+
+  The anti-fabrication devices are inherited deliberately from pmhc-selectivity-bench: every paper
+  claim carries a verbatim quote and a resolvable DOI, and `no_support_found` is a first-class
+  verdict. A fabricated citation here does not add noise; it manufactures a mechanism.
+unit_kind: assignment
+unit_field: assignment_id
+columns: {context: role, feature: topic_area, effect: n_subqueries, significance: priority}
+control_unit_prefixes: ["ctl-"]
+views:
+  full:
+    source: file:///vol/data/sources/lit2obj/assignments.parquet
+    mount_name: assignments.parquet
+required_view_columns: [assignment_id, role, topic_area, subquery, brief, seed_terms,
+                        target_class, priority, n_subqueries, depends_on, phase]
+contracts:
+  unit:
+    task: prompts/unit_task.md
+    placeholders: {unit: "{assignment_id}", data_path: "{parquet_path}"}
+taxonomy: taxonomy.yaml
+leakage: leakage.yaml
+# Literature retrieval and structure metadata only. No design tools, no docking, no GPU: this
+# programme produces citations and falsifiable proposals, never a predicted number that could later
+# be mistaken for evidence.
+skills:
+  - ncbi-entrez-skill
+  - ncbi-pmc-skill
+  - uniprot-skill
+  - rcsb-pdb-skill
+python_requirements: [pandas, pyarrow, duckdb, numpy, requests]

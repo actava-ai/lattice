@@ -1,0 +1,17 @@
+source_published: "2026-03-16"     # Shi et al., bioRxiv 10.64898/2026.03.16.711480
+source_description: Genome-scale functional mapping of the mammalian whole brain with in vivo Perturb-seq
+# Identical to the reference repo's bioeval source_policy deny list.
+deny_patterns:
+  - "10.64898/2026.03.16.711480"
+  - "2026.03.16.711480"
+  - "PMC13108593"
+  - "Genome-scale functional mapping of the mammalian whole brain with in vivo Perturb-seq"
+  - "jinlabneurogenomics/wholebrainperturbseq"
+  - "github.com/jinlabneurogenomics/wholebrainperturbseq"
+  - "perturbai/wholebrain_crispr_atlas"
+  - "huggingface.co/datasets/perturbai/wholebrain_crispr_atlas"
+  - "402693133_Genome-scale_functional_mapping_of_the_mammalian_whole_brain_with_in_vivo_Perturb-seq"
+  # The agents paper itself (also post-dates our runs' intended blindness).
+  - "10.64898/2026.10.15.759436"
+  - "2026.10.15.759436"
+  - "jinlabneurogenomics/distributed_agent"

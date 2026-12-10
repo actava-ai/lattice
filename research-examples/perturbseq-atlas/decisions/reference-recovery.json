@@ -1,0 +1,38 @@
+{
+  "counts": {
+    "M": 0,
+    "R": 20,
+    "P": 43,
+    "D": 8
+  },
+  "n": 71,
+  "direct_n": 55,
+  "direct_matched_or_refined": 18,
+  "direct_at_least_partial": 55,
+  "external_at_least_partial": 8,
+  "by_headline": {
+    "2a": "RPRRPPRRRRPRR",
+    "2b": "PPPPPPPP",
+    "2c": "RPPRPPPPPPPP",
+    "2d": "RP",
+    "3c": "RPPP",
+    "4b": "PPPRRPPP",
+    "4e": "RRPPPP",
+    "5": "RP",
+    "7": "PRPPP",
+    "1a": "DDD",
+    "1b": "PRP",
+    "8": "DDDDD"
+  },
+  "paper": {
+    "direct_n": 55,
+    "direct_matched_or_refined": 48,
+    "direct_at_least_partial": 52,
+    "counts": {
+      "M": 35,
+      "R": 13,
+      "P": 9,
+      "D": 14
+    }
+  }
+}

@@ -1,0 +1,25 @@
+---
+import CaseStudy from "./CaseStudy.astro";
+import surface from "../../../../research-examples/kras-pmhc/paper/target-surface.png";
+import routes from "../../../../research-examples/kras-pmhc/paper/search-routes.png";
+import shapes from "../../../../research-examples/kras-pmhc/paper/design-space.png";
+
+interface Props { title: string; href: string; report: string; }
+const { title, href, report } = Astro.props;
+---
+<CaseStudy kicker="Protein design" title={title} href={href} report={report} hero={surface}
+  heroFit="right 15% center / auto 125%" heroFitNarrow="85% 47% / auto 140%">
+  <p>Can a protein recognize the mutant KRAS fragment on a cell’s surface while sparing its normal counterpart? For the Anthropic × Adaptyv protein design competition, agents used lattice to explore four ways to approach the fragment, shown in coral on the protein that presents it.</p>
+  <Fragment slot="evidence">
+    <figure>
+      <h4>Four approaches to the target</h4>
+      <img src={routes.src} width={routes.width} height={routes.height} alt="200 backbones tested, 59 passed. The four regions contributed seven, seven, four and two candidates, respectively." loading="lazy" />
+      <figcaption>Agents chose 200 backbones for deeper testing, including every contact pattern seen only once. All four search directions contributed to the final panel.</figcaption>
+    </figure>
+    <figure>
+      <h4>Where the final 20 came from</h4>
+      <img src={shapes.src} width={shapes.width} height={shapes.height} alt="Scatter plot of 200 backbones by radius and fold error. Many of the 20 selected designs cluster among more compact shapes." loading="lazy" />
+      <figcaption>Each point is one backbone, tested with eight sequences. Diamonds mark the 20 candidates chosen from the 59 that passed the fold and confidence checks.</figcaption>
+    </figure>
+  </Fragment>
+</CaseStudy>

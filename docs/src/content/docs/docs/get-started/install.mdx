@@ -1,0 +1,136 @@
+---
+title: "Install"
+description: "What Lattice needs, how to install it, sign in to Claude and keep it up to date."
+---
+
+import { Aside, Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+
+## What you need
+
+| | For |
+|---|---|
+| Linux or macOS | The grid is a tmux session. macOS is tested with the grid and campaigns (2026-11-30, 2026-12-01); Linux is what every sandbox runs. |
+| tmux 3.3 or newer | The grid. Developed with tmux 3.6 and 3.8. |
+| Claude Code | The grid's left pane and every agent, on your login `PATH` |
+| A Modal, Daytona or E2B account | Campaigns: every campaign runs on a pool at Modal, Daytona or E2B, and its units may also run on this machine |
+| Your Claude account in `lattice accounts` | Every campaign with Claude units, here or in sandboxes |
+| Go 1.26.10 or newer | Building from source only (see `go.mod`) |
+
+<Tabs syncKey="os">
+  <TabItem label="macOS">
+    ```sh
+    brew install tmux
+    ```
+  </TabItem>
+  <TabItem label="Linux">
+    Install tmux 3.3 or newer from your distribution's packages.
+  </TabItem>
+</Tabs>
+
+## Install a release
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/actava-ai/lattice/main/install.sh | sh
+```
+
+The script installs the latest release for your OS and architecture (Linux or macOS, amd64 or arm64) as `~/.local/bin/lattice`. It needs no sudo and doesn't touch your shell's rc files: if `~/.local/bin` isn't on your `PATH`, it prints the line to add. Then run `lattice doctor`.
+
+Before it installs anything, the script checks the download:
+
+| Check | When | On failure |
+|---|---|---|
+| SHA-256 of each binary against the release's `SHA256SUMS` | Always | Stops, installs nothing |
+| Build provenance, with `gh attestation verify`: each binary was built by this repository's release workflow | When the GitHub CLI `gh` is installed and signed in | Stops, installs nothing |
+
+Without `gh`, the script says that provenance was not checked and relies on the checksum.
+
+To see what it would do first, pass `--dry-run`: it prints the version, the download URLs and the destinations, and changes nothing.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/actava-ai/lattice/main/install.sh | sh -s -- --dry-run
+```
+
+| Variable | What it does | Default |
+|---|---|---|
+| `LATTICE_VERSION` | The release to install, as `vX.Y.Z` | The latest release |
+| `LATTICE_INSTALL_DIR` | The directory the binary goes in | `~/.local/bin` |
+| `LATTICE_SKIP_ATTEST` | `1` skips the provenance check | Not set |
+| `LATTICE_SKIP_POOL` | `1` leaves out the Linux build for campaigns | Not set |
+| `LATTICE_HOME` | Lattice's own directory, where `pools/` goes | `~/.lattice` |
+| `LATTICE_BASE_URL` | The releases URL, for a mirror; `https` only | `https://github.com/actava-ai/lattice/releases` |
+
+A variable goes on the `sh` side of the pipe:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/actava-ai/lattice/main/install.sh | LATTICE_VERSION=v1.2.3 sh
+```
+
+The script also installs the Linux amd64 build as `~/.lattice/pools/lattice-linux-amd64`, from the same release and after the same checks. Every Modal sandbox of a campaign runs that build, whatever machine you start the campaign from. `LATTICE_SKIP_POOL=1` leaves it out.
+
+## Build from source
+
+<Steps>
+
+1. Clone and install. `make install` builds `bin/lattice` and links it as `~/.local/bin/lattice`.
+
+   ```sh
+   git clone https://github.com/actava-ai/lattice.git && cd lattice
+   make install
+   ```
+
+2. Build what sandboxes run, the Linux build in `~/.lattice/pools/`. Only campaigns need it.
+
+   ```sh
+   make pool-binary
+   ```
+
+3. Check everything.
+
+   ```sh
+   lattice doctor
+   ```
+
+</Steps>
+
+`make install` needs no sudo and doesn't touch your shell's rc files. If `~/.local/bin` isn't on your `PATH`, `lattice doctor` says what to add.
+
+`lattice doctor` checks everything Lattice needs: the tmux version, a UTF-8 locale, `~/.local/bin` on `PATH`, your config files, Claude Code and, for pools, the Modal credentials or Daytona or E2B key, the sandbox binary and your campaign account. It prints them in sections, puts the command that fixes anything missing on its own line, and ends with those commands numbered.
+
+## Sign in to Claude
+
+The grid's left pane is your own Claude Code, signed in as you are outside Lattice:
+
+```sh
+npm install -g @anthropic-ai/claude-code
+claude                # sign in, then /exit
+```
+
+The agents you start run under the same login. Campaign units run under the accounts you sign in with `lattice accounts` ([Accounts](/docs/guides/accounts/)). The grid's Claude runs in Lattice's grid workspace, `~/.lattice/grid`, whose project config adds the Lattice MCP server, allows its tools and lets Claude read `~/.lattice/campaigns`. Everything else is your own settings.
+
+## First run
+
+The first time you type `lattice`, it asks a few questions before the grid opens. Arrow keys move, Enter picks, space ticks, Esc goes back one question, and Ctrl-C stops without writing anything. Pick one of these:
+
+- **Quick setup**: checks this machine (tmux, a UTF-8 locale, `~/.local/bin` on `PATH`) and Claude Code, asks which agent the grid's Claude starts when you don't name one, and how much local agents may do without asking you.
+- **Full setup**: the same, plus which coding agents you use, Modal, Daytona or E2B for campaigns (a pool's name, the E2B plan, how many sandboxes at once, whether units also run on this machine) and the Claude accounts campaigns run under.
+- **Keep my setup**: offered when Lattice already works. It opens the grid.
+
+The check ends with one short Haiku reply, a fraction of a cent, to prove the sign-in works.
+
+<Aside>Lattice installs nothing. A missing tool shows the line that installs it and waits while you run it in another terminal.</Aside>
+
+Sign-ins and accounts are kept as soon as Claude replies under them. Changes to `config.toml` wait for a review that lists every key it will write; **Save** backs the file up first and prints the command that restores it. Then a *Next steps* box says what was set and what was left for later, and Enter opens the grid.
+
+A Lattice that already worked sees the welcome once after an upgrade that changes the wizard; after that it runs by itself only when something the grid needs is missing. `lattice setup` runs it at any time, `lattice setup claude`, `lattice setup agents`, `lattice setup campaigns` or `lattice setup accounts` one part, and `lattice setup --check` prints the checklist without asking anything (exit 1 when a required item is missing).
+
+## Update
+
+For a release install, run the install line again: it replaces the binary and the Linux build for campaigns with the latest release.
+
+For a source build:
+
+```sh
+cd lattice && git pull && make install && make pool-binary
+```
+
+Lattice never updates itself. `lattice grid` picks up the new build the next time it starts.
