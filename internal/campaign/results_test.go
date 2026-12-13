@@ -100,6 +100,29 @@ func TestResultsComeHomeWithAReport(t *testing.T) {
 	}
 }
 
+func TestResultHeadlinesKeepMinusSigns(t *testing.T) {
+	for _, tc := range []struct{ text, want string }{
+		{"-0.42 (95% CI)", "-0.42 (95% CI)"},
+		{"- -0.42", "-0.42"},
+		{"# -0.42", "-0.42"},
+		{"> -\t-1.2e-3", "-1.2e-3"},
+		{"---\n- ordinary item", "ordinary item"},
+	} {
+		dir := t.TempDir()
+		for _, name := range []string{"summary.md", ReportFile} {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(tc.text), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got := Headline(dir); got != tc.want {
+			t.Errorf("Headline for %q = %q, want %q", tc.text, got, tc.want)
+		}
+		if got := ReportTitle(dir); got != tc.want {
+			t.Errorf("ReportTitle for %q = %q, want %q", tc.text, got, tc.want)
+		}
+	}
+}
+
 func TestAppendWithdrawn(t *testing.T) {
 	at := time.Date(2026, 12, 2, 9, 0, 0, 0, time.UTC)
 	fs := []findings.Finding{
