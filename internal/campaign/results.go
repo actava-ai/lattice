@@ -215,6 +215,21 @@ func AppendWithdrawn(dir string, fs []findings.Finding) error {
 	return nil
 }
 
+// resultLineText strips Markdown prefixes but keeps a leading minus sign.
+// A dash starts a list item only when followed by a space or tab.
+func resultLineText(line string) string {
+	if strings.TrimLeft(line, "#>*- \t") == "" {
+		return "" // a divider such as ---
+	}
+	for {
+		line = strings.TrimLeft(line, "#>* \t")
+		if !strings.HasPrefix(line, "- ") && !strings.HasPrefix(line, "-\t") {
+			return strings.TrimSpace(line)
+		}
+		line = line[1:]
+	}
+}
+
 // Headline is the first line of a unit's first Markdown file that says
 // something: not blank, a table row or, when a later line has text, a
 // heading (a title such as "method-001 summary" says less than the line
@@ -234,7 +249,7 @@ func Headline(unitDir string) string {
 		if line == "" || strings.HasPrefix(line, "|") || strings.HasPrefix(line, "===") {
 			continue // a table row, or a file divider of REPORT.md
 		}
-		text := strings.TrimSpace(strings.TrimLeft(line, "#>*- "))
+		text := resultLineText(line)
 		if text == "" {
 			continue
 		}
@@ -325,7 +340,7 @@ func ReportTitle(dir string) string {
 	first := ""
 	for line := range strings.SplitSeq(text, "\n") {
 		line = strings.TrimSpace(line)
-		said := strings.TrimSpace(strings.TrimLeft(line, "#>*- "))
+		said := resultLineText(line)
 		switch {
 		case said == "" || strings.HasPrefix(line, "|") || strings.HasPrefix(line, "===") || strings.HasPrefix(line, "# unit "):
 		case strings.HasPrefix(line, "#"):
