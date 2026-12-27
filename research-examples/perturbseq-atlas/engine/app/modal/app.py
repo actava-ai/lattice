@@ -239,7 +239,7 @@ agent_image = (
     modal.Image.from_registry("node:22-bookworm-slim", add_python="3.12")
     .apt_install("curl", "ca-certificates", "ripgrep", "git", "procps", "jq")
     .uv_pip_install("pandas>=2.2", "pyarrow>=17", "duckdb>=1.1", "numpy", "scipy", "requests", "pyyaml>=6",
-                    "jsonschema>=4.23", "mitmproxy==12.3.0")
+                    "jsonschema>=4.23", "mitmproxy==12.3.1")
     .run_commands(
         f"npm install -g @anthropic-ai/claude-code@{CLAUDE_CODE_VERSION}",
         # node image ships uid 1000 as "node"; use a dedicated uid for the agent.
