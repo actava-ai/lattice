@@ -17,8 +17,10 @@ pool-binary:
 	@mkdir -p $(dir $(POOL_BIN))
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 $(GO) build -ldflags "$(LDFLAGS)" -o $(POOL_BIN).tmp ./cmd/lattice && mv $(POOL_BIN).tmp $(POOL_BIN)
 
+test: SHELL := /bin/bash
 test:
-	$(GO) test ./... 2>&1 | tee -a $(HOME)/.lattice/logs/test.log; true
+	@mkdir -p "$(HOME)/.lattice/logs"
+	set -o pipefail; $(GO) test ./... 2>&1 | tee -a "$(HOME)/.lattice/logs/test.log"
 
 # golangci-lint v2 (.golangci.yml) on what changed since main, as CI gates it.
 # LINT_BASE=<rev> moves the base; LINT_BASE= lints everything.
